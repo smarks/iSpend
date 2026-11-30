@@ -8,6 +8,41 @@
 import Foundation
 import SwiftUI
 
+/// Values the app reads from its Info.plist.
+///
+/// The privacy policy URL lives only in Info.plist under `privacyPolicyURLKey`;
+/// the App Store listing reads the same key, so the two cannot drift apart.
+enum AppInfo {
+    static let privacyPolicyURLKey = "ISpendPrivacyPolicyURL"
+
+    enum Error: Swift.Error, Equatable {
+        case missingKey(String)
+        case notHTTPSURL(String)
+    }
+
+    /// Reads the privacy policy URL from `bundle`, throwing if the key is
+    /// missing or its value is not an https URL.
+    static func privacyPolicyURL(in bundle: Bundle) throws -> URL {
+        guard let value = bundle.object(forInfoDictionaryKey: privacyPolicyURLKey) as? String else {
+            throw Error.missingKey(privacyPolicyURLKey)
+        }
+        guard let url = URL(string: value), url.scheme == "https", url.host() != nil else {
+            throw Error.notHTTPSURL(value)
+        }
+        return url
+    }
+
+    /// The app's privacy policy URL. A missing or malformed key is a build
+    /// defect, so it stops the app rather than showing a dead link.
+    static var privacyPolicyURL: URL {
+        do {
+            return try privacyPolicyURL(in: .main)
+        } catch {
+            fatalError("Info.plist privacy policy URL is unusable: \(error)")
+        }
+    }
+}
+
 struct AboutView: View {
     let version: String
     let buildNumber: String
@@ -88,7 +123,7 @@ struct AboutView: View {
         VStack {
             Link("Origami Software", destination: URL(string: "https://origamisoftware.com")!)
             Link("M.I.T. licensed Source Code", destination: URL(string: "https://github.com/smarks/iSpend")!)
-            Link("Privacy Policy", destination: URL(string: "https://github.com/smarks/iSpend/blob/main/PRIVACY.md")!)
+            Link("Privacy Policy", destination: AppInfo.privacyPolicyURL)
             Link("Thanks Paul", destination: URL(string: "https://www.hackingwithswift.com")!)
         }
         .font(.system(size: 12))

@@ -1627,3 +1627,27 @@ struct PeriodIDSetTests {
         #expect(!idSet.contains(b.id))
     }
 }
+
+// MARK: - AppInfo
+
+@Suite("AppInfo")
+struct AppInfoTests {
+
+    @Test("the app bundle carries the privacy policy URL as an https URL")
+    func privacyPolicyURLInAppBundle() throws {
+        let url = try AppInfo.privacyPolicyURL(in: .main)
+        #expect(url.scheme == "https")
+        #expect(url.host()?.isEmpty == false)
+        #expect(Bundle.main.bundleURL.pathExtension == "app")
+    }
+
+    @Test("a bundle without the key throws missingKey")
+    func missingKeyThrows() {
+        let bundleWithoutKey = Bundle(for: BundleToken.self)
+        #expect(throws: AppInfo.Error.missingKey(AppInfo.privacyPolicyURLKey)) {
+            try AppInfo.privacyPolicyURL(in: bundleWithoutKey)
+        }
+    }
+
+    private final class BundleToken {}
+}

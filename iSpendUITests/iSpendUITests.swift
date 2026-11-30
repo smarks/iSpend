@@ -15,6 +15,10 @@ final class iSpendUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // These tests check rows of a lazy List that are on screen only in
+        // portrait. The simulator keeps whatever orientation it was left in,
+        // and iSpendUITestsLaunchTests ends in landscape, so set it here.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         // Pass a flag so the app can use an in-memory store if it supports it;
         // at minimum this isolates launches by resetting state expectations.

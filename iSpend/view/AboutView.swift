@@ -23,7 +23,12 @@ enum AppInfo {
     /// Reads the privacy policy URL from `bundle`, throwing if the key is
     /// missing or its value is not an https URL.
     static func privacyPolicyURL(in bundle: Bundle) throws -> URL {
-        guard let value = bundle.object(forInfoDictionaryKey: privacyPolicyURLKey) as? String else {
+        try privacyPolicyURL(fromInfoValue: bundle.object(forInfoDictionaryKey: privacyPolicyURLKey))
+    }
+
+    /// Validates the raw Info.plist value for `privacyPolicyURLKey`.
+    static func privacyPolicyURL(fromInfoValue infoValue: Any?) throws -> URL {
+        guard let value = infoValue as? String else {
             throw Error.missingKey(privacyPolicyURLKey)
         }
         guard let url = URL(string: value), url.scheme == "https", url.host() != nil else {

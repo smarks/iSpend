@@ -1649,5 +1649,22 @@ struct AppInfoTests {
         }
     }
 
+    @Test(
+        "a value that is not an https URL with a host throws notHTTPSURL",
+        arguments: ["http://example.com/privacy", "not a url", "", "ftp://example.com", "https:///no-host"]
+    )
+    func nonHTTPSValueThrows(value: String) {
+        #expect(throws: AppInfo.Error.notHTTPSURL(value)) {
+            try AppInfo.privacyPolicyURL(fromInfoValue: value)
+        }
+    }
+
+    @Test("a value that is not a string throws missingKey")
+    func nonStringValueThrows() {
+        #expect(throws: AppInfo.Error.missingKey(AppInfo.privacyPolicyURLKey)) {
+            try AppInfo.privacyPolicyURL(fromInfoValue: 42)
+        }
+    }
+
     private final class BundleToken {}
 }

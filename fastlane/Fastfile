@@ -67,6 +67,12 @@ platform :ios do
   desc "Build the iOS app, upload it with the App Store listing to version 5"
   desc "Add submit:true to submit the version for review as well"
   lane :app_store do |options|
+    # Set once, in the app's Info.plist, which the About screen reads too.
+    privacy_url = get_info_plist_value(
+      path: "iSpend/Info.plist", key: "ISpendPrivacyPolicyURL"
+    )
+    UI.user_error!("iSpend/Info.plist has no ISpendPrivacyPolicyURL") if privacy_url.to_s.empty?
+
     connect_api_key
 
     # One above the most recent upload in the binary's version train (MARKETING_VERSION 5.0), so
@@ -95,6 +101,7 @@ platform :ios do
       ipa: "./build/iSpend-iOS.ipa",
       overwrite_screenshots: true,
       app_rating_config_path: "fastlane/rating_config.json",
+      privacy_url: { "en-US" => privacy_url },
       submit_for_review: options[:submit].to_s == "true",
       automatic_release: false,
       precheck_include_in_app_purchases: false,

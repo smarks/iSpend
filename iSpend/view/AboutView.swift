@@ -88,7 +88,7 @@ struct AboutView: View {
         VStack {
             Link("Origami Software", destination: URL(string: "https://origamisoftware.com")!)
             Link("M.I.T. licensed Source Code", destination: URL(string: "https://github.com/smarks/iSpend")!)
-            Link("Privacy Policy", destination: URL(string: "https://origamisoftware.com/about/ispend-privacy")!)
+            Link("Privacy Policy", destination: URL(string: "https://github.com/smarks/iSpend/blob/main/PRIVACY.md")!)
             Link("Thanks Paul", destination: URL(string: "https://www.hackingwithswift.com")!)
         }
         .font(.system(size: 12))

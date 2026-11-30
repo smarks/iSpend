@@ -1051,67 +1051,77 @@ struct CSVParsingTests {
     }
 }
 
+// MARK: - System pasteboard suites
+
+/// Groups every suite that writes UIPasteboard.general. Swift Testing runs
+/// tests in parallel by default, and these suites share the one system
+/// pasteboard, so they must run one at a time.
+@Suite("System pasteboard", .serialized)
+enum SystemPasteboardTests {}
+
 // MARK: - Export to Clipboard
 
-@Suite("Export to Clipboard")
-struct ExportToClipboardTests {
+extension SystemPasteboardTests {
+    @Suite("Export to Clipboard")
+    struct ExportToClipboardTests {
 
-    private func makeDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
-        var comps = DateComponents()
-        comps.year = year; comps.month = month; comps.day = day
-        return Calendar.current.date(from: comps) ?? Date()
-    }
+        private func makeDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            var comps = DateComponents()
+            comps.year = year; comps.month = month; comps.day = day
+            return Calendar.current.date(from: comps) ?? Date()
+        }
 
-    @Test("generateCSV output can be written to and read back from the clipboard")
-    func clipboardWriteAndRead() {
-        let csv = generateCSV(from: [ExpenseModel(name: "Coffee", amount: 4.50)])
-        UIPasteboard.general.string = csv
-        #expect(UIPasteboard.general.string == csv)
-    }
+        @Test("generateCSV output can be written to and read back from the clipboard")
+        func clipboardWriteAndRead() {
+            let csv = generateCSV(from: [ExpenseModel(name: "Coffee", amount: 4.50)])
+            UIPasteboard.general.string = csv
+            #expect(UIPasteboard.general.string == csv)
+        }
 
-    @Test("Clipboard content after export is parseable with zero failures")
-    func clipboardContentParseable() {
-        let date = makeDate(2026, 3, 15)
-        let csv = generateCSV(from: [
-            ExpenseModel(name: "Rent", type: NECESSARY, amount: 1500.0, note: "monthly", date: date, category: "Bills", discretionaryValue: 0.0)
-        ])
-        UIPasteboard.general.string = csv
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(failedRows == 0)
-        #expect(parsed.count == 1)
-        #expect(parsed.first?.name == "Rent")
-        #expect(parsed.first?.amount == 1500.0)
-    }
+        @Test("Clipboard content after export is parseable with zero failures")
+        func clipboardContentParseable() {
+            let date = makeDate(2026, 3, 15)
+            let csv = generateCSV(from: [
+                ExpenseModel(name: "Rent", type: NECESSARY, amount: 1500.0, note: "monthly", date: date, category: "Bills", discretionaryValue: 0.0)
+            ])
+            UIPasteboard.general.string = csv
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(failedRows == 0)
+            #expect(parsed.count == 1)
+            #expect(parsed.first?.name == "Rent")
+            #expect(parsed.first?.amount == 1500.0)
+        }
 
-    @Test("Exporting empty array produces header-only CSV that parses to zero expenses")
-    func emptyExportParsesToZero() {
-        UIPasteboard.general.string = generateCSV(from: [])
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(parsed.isEmpty)
-        #expect(failedRows == 0)
-    }
+        @Test("Exporting empty array produces header-only CSV that parses to zero expenses")
+        func emptyExportParsesToZero() {
+            UIPasteboard.general.string = generateCSV(from: [])
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(parsed.isEmpty)
+            #expect(failedRows == 0)
+        }
 
-    @Test("Full export → clipboard → import roundtrip preserves all fields")
-    func fullClipboardRoundtrip() {
-        let date = makeDate(2026, 3, 15)
-        let originals = [
-            ExpenseModel(name: "Coffee", type: NECESSARY, amount: 4.5, note: "morning", date: date, category: "Food", discretionaryValue: 1.0),
-            ExpenseModel(name: "Games", type: DISCRETIONARY, amount: 60.0, note: "", date: date, category: "Entertainment", discretionaryValue: 6.0),
-        ]
-        UIPasteboard.general.string = generateCSV(from: originals)
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(failedRows == 0)
-        #expect(parsed.count == originals.count)
-        for (original, parsedExpense) in zip(originals, parsed) {
-            #expect(parsedExpense.name == original.name)
-            #expect(parsedExpense.amount == original.amount)
-            #expect(parsedExpense.expenseType == original.expenseType)
-            #expect(parsedExpense.note == original.note)
-            #expect(parsedExpense.category == original.category)
-            #expect(parsedExpense.discretionaryValue == original.discretionaryValue)
+        @Test("Full export → clipboard → import roundtrip preserves all fields")
+        func fullClipboardRoundtrip() {
+            let date = makeDate(2026, 3, 15)
+            let originals = [
+                ExpenseModel(name: "Coffee", type: NECESSARY, amount: 4.5, note: "morning", date: date, category: "Food", discretionaryValue: 1.0),
+                ExpenseModel(name: "Games", type: DISCRETIONARY, amount: 60.0, note: "", date: date, category: "Entertainment", discretionaryValue: 6.0),
+            ]
+            UIPasteboard.general.string = generateCSV(from: originals)
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(failedRows == 0)
+            #expect(parsed.count == originals.count)
+            for (original, parsedExpense) in zip(originals, parsed) {
+                #expect(parsedExpense.name == original.name)
+                #expect(parsedExpense.amount == original.amount)
+                #expect(parsedExpense.expenseType == original.expenseType)
+                #expect(parsedExpense.note == original.note)
+                #expect(parsedExpense.category == original.category)
+                #expect(parsedExpense.discretionaryValue == original.discretionaryValue)
+            }
         }
     }
 }
@@ -1179,64 +1189,66 @@ struct ExportToFileTests {
 
 // MARK: - Import from Clipboard Logic
 
-@Suite("Import from Clipboard Logic")
-struct ImportFromClipboardLogicTests {
+extension SystemPasteboardTests {
+    @Suite("Import from Clipboard Logic")
+    struct ImportFromClipboardLogicTests {
 
-    private func makeDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
-        var comps = DateComponents()
-        comps.year = year; comps.month = month; comps.day = day
-        return Calendar.current.date(from: comps) ?? Date()
-    }
-
-    @Test("Valid CSV written to clipboard can be read and parsed into expenses")
-    func validCSVParsesFromClipboard() {
-        let date = makeDate(2026, 3, 15)
-        let expense = ExpenseModel(name: "Groceries", type: NECESSARY, amount: 55.0, date: date, category: "Food")
-        UIPasteboard.general.string = generateCSV(from: [expense])
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(failedRows == 0)
-        #expect(parsed.first?.name == "Groceries")
-        #expect(parsed.first?.amount == 55.0)
-    }
-
-    @Test("Non-CSV text on clipboard produces no valid expenses")
-    func invalidCSVOnClipboard() {
-        UIPasteboard.general.string = "this is not csv data at all"
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, _) = parseCSV(content)
-        #expect(parsed.isEmpty)
-    }
-
-    @Test("Empty string on clipboard produces empty result with zero failures")
-    func emptyClipboard() {
-        UIPasteboard.general.string = ""
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(parsed.isEmpty)
-        #expect(failedRows == 0)
-    }
-
-    @Test("Header-only clipboard content produces no expenses and no failures")
-    func headerOnlyClipboard() {
-        UIPasteboard.general.string = "date,name,expenseType,amount,note,category,discretionaryValue"
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(parsed.isEmpty)
-        #expect(failedRows == 0)
-    }
-
-    @Test("Multiple expenses on clipboard are all parsed correctly")
-    func multipleExpensesOnClipboard() {
-        let date = makeDate(2026, 3, 15)
-        let originals = (1...4).map { i in
-            ExpenseModel(name: "Expense \(i)", type: NECESSARY, amount: Double(i) * 5.0, date: date)
+        private func makeDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            var comps = DateComponents()
+            comps.year = year; comps.month = month; comps.day = day
+            return Calendar.current.date(from: comps) ?? Date()
         }
-        UIPasteboard.general.string = generateCSV(from: originals)
-        let content = UIPasteboard.general.string ?? ""
-        let (parsed, failedRows) = parseCSV(content)
-        #expect(failedRows == 0)
-        #expect(parsed.count == 4)
+
+        @Test("Valid CSV written to clipboard can be read and parsed into expenses")
+        func validCSVParsesFromClipboard() {
+            let date = makeDate(2026, 3, 15)
+            let expense = ExpenseModel(name: "Groceries", type: NECESSARY, amount: 55.0, date: date, category: "Food")
+            UIPasteboard.general.string = generateCSV(from: [expense])
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(failedRows == 0)
+            #expect(parsed.first?.name == "Groceries")
+            #expect(parsed.first?.amount == 55.0)
+        }
+
+        @Test("Non-CSV text on clipboard produces no valid expenses")
+        func invalidCSVOnClipboard() {
+            UIPasteboard.general.string = "this is not csv data at all"
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, _) = parseCSV(content)
+            #expect(parsed.isEmpty)
+        }
+
+        @Test("Empty string on clipboard produces empty result with zero failures")
+        func emptyClipboard() {
+            UIPasteboard.general.string = ""
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(parsed.isEmpty)
+            #expect(failedRows == 0)
+        }
+
+        @Test("Header-only clipboard content produces no expenses and no failures")
+        func headerOnlyClipboard() {
+            UIPasteboard.general.string = "date,name,expenseType,amount,note,category,discretionaryValue"
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(parsed.isEmpty)
+            #expect(failedRows == 0)
+        }
+
+        @Test("Multiple expenses on clipboard are all parsed correctly")
+        func multipleExpensesOnClipboard() {
+            let date = makeDate(2026, 3, 15)
+            let originals = (1...4).map { i in
+                ExpenseModel(name: "Expense \(i)", type: NECESSARY, amount: Double(i) * 5.0, date: date)
+            }
+            UIPasteboard.general.string = generateCSV(from: originals)
+            let content = UIPasteboard.general.string ?? ""
+            let (parsed, failedRows) = parseCSV(content)
+            #expect(failedRows == 0)
+            #expect(parsed.count == 4)
+        }
     }
 }
 

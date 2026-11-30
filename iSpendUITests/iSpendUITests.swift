@@ -138,7 +138,9 @@ final class iSpendUITests: XCTestCase {
         settingsButton.tap()
 
         XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Budgets"].exists ||
+        // A Button whose label is a lone Text is exposed as a button, not a static text.
+        XCTAssertTrue(app.buttons["Budgets"].exists ||
+                      app.cells.staticTexts["Budgets"].exists ||
                       app.staticTexts["Budgets"].exists)
     }
 
@@ -147,7 +149,9 @@ final class iSpendUITests: XCTestCase {
         settingsButton.tap()
 
         XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Data Management"].exists ||
+        // A Button whose label is a lone Text is exposed as a button, not a static text.
+        XCTAssertTrue(app.buttons["Data Management"].exists ||
+                      app.cells.staticTexts["Data Management"].exists ||
                       app.staticTexts["Data Management"].exists)
     }
 

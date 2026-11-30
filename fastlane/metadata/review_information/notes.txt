@@ -1,0 +1,3 @@
+No account or sign-in is needed. Expenses are stored on the device and, when the user is signed in to iCloud, synced through the user's own private iCloud database; nothing is sent to any server of ours.
+
+To try it: tap + at the top right to add an expense, enter an amount and description, pick a category and a priority (the colored circles, from Essential to Don't Do It), and tap Done. The gear at the top right opens Budgets, Reports, Data Management (CSV import and export), Categories and Reflections.

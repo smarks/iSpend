@@ -15,7 +15,9 @@ import Foundation
 
 private func makeContainer() throws -> ModelContainer {
     let schema = Schema([ExpenseModel.self, BudgetModel.self, EditableListItem.self])
-    let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    // No CloudKit: the app's iCloud entitlement would otherwise turn on mirroring,
+    // which removes the store when the simulator has no iCloud account.
+    let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     return try ModelContainer(for: schema, configurations: [config])
 }
 
@@ -494,51 +496,51 @@ struct EditableListItemCRUDTests {
 
 // MARK: - Default Data Initialization (mirrors iSpendApp.initializeDefaultDataIfNeeded)
 
+/// Runs the same seeding logic that iSpendApp performs on first launch.
+private func seedDefaultData(into context: ModelContext) throws {
+    let categoryDescriptor = FetchDescriptor<EditableListItem>(
+        predicate: #Predicate { $0.type == CATEGORY }
+    )
+    if (try context.fetch(categoryDescriptor)).isEmpty {
+        let defaults = ["Food", "Transport", "Shopping", "Entertainment", "Bills", "Other"]
+        for name in defaults {
+            context.insert(EditableListItem(text: name, type: CATEGORY))
+        }
+    }
+
+    let mediationDescriptor = FetchDescriptor<EditableListItem>(
+        predicate: #Predicate { $0.type == MEDIATION }
+    )
+    if (try context.fetch(mediationDescriptor)).isEmpty {
+        let defaults = [
+            "Take a moment to reflect on this purchase.",
+            "Will this bring lasting value?",
+            "Is this aligned with your goals?"
+        ]
+        for text in defaults {
+            context.insert(EditableListItem(text: text, type: MEDIATION))
+        }
+    }
+
+    let necessaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
+        predicate: #Predicate { $0.type == NECESSARY }
+    )
+    if (try context.fetch(necessaryBudgetDescriptor)).isEmpty {
+        context.insert(BudgetModel(type: NECESSARY, amount: 0))
+    }
+
+    let discretionaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
+        predicate: #Predicate { $0.type == DISCRETIONARY }
+    )
+    if (try context.fetch(discretionaryBudgetDescriptor)).isEmpty {
+        context.insert(BudgetModel(type: DISCRETIONARY, amount: 0))
+    }
+
+    try context.save()
+}
+
 @Suite("Default Data Initialization")
 struct DefaultDataInitTests {
-
-    /// Runs the same seeding logic that iSpendApp performs on first launch.
-    private func seedDefaultData(into context: ModelContext) throws {
-        let categoryDescriptor = FetchDescriptor<EditableListItem>(
-            predicate: #Predicate { $0.type == CATEGORY }
-        )
-        if (try context.fetch(categoryDescriptor)).isEmpty {
-            let defaults = ["Food", "Transport", "Shopping", "Entertainment", "Bills", "Other"]
-            for name in defaults {
-                context.insert(EditableListItem(text: name, type: CATEGORY))
-            }
-        }
-
-        let mediationDescriptor = FetchDescriptor<EditableListItem>(
-            predicate: #Predicate { $0.type == MEDIATION }
-        )
-        if (try context.fetch(mediationDescriptor)).isEmpty {
-            let defaults = [
-                "Take a moment to reflect on this purchase.",
-                "Will this bring lasting value?",
-                "Is this aligned with your goals?"
-            ]
-            for text in defaults {
-                context.insert(EditableListItem(text: text, type: MEDIATION))
-            }
-        }
-
-        let necessaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
-            predicate: #Predicate { $0.type == NECESSARY }
-        )
-        if (try context.fetch(necessaryBudgetDescriptor)).isEmpty {
-            context.insert(BudgetModel(type: NECESSARY, amount: 0))
-        }
-
-        let discretionaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
-            predicate: #Predicate { $0.type == DISCRETIONARY }
-        )
-        if (try context.fetch(discretionaryBudgetDescriptor)).isEmpty {
-            context.insert(BudgetModel(type: DISCRETIONARY, amount: 0))
-        }
-
-        try context.save()
-    }
 
     @Test("Six default categories are seeded on first run")
     func defaultCategoriesSeeded() throws {
@@ -621,12 +623,6 @@ struct DefaultDataInitTests {
 @Suite("Budget period persistence")
 struct BudgetPeriodPersistenceTests {
 
-    private func makeContainer() throws -> ModelContainer {
-        let schema = Schema([ExpenseModel.self, BudgetModel.self, EditableListItem.self])
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-        return try ModelContainer(for: schema, configurations: [config])
-    }
-
     @Test("Seeded budgets default to monthly period")
     func seededBudgetsDefaultToMonthly() throws {
         let container = try makeContainer()
@@ -651,7 +647,7 @@ struct BudgetPeriodPersistenceTests {
         try context.save()
 
         let fetched = try context.fetch(FetchDescriptor<BudgetModel>())
-        #require(fetched.count == 1)
+        try #require(fetched.count == 1)
         #expect(fetched[0].periodMap == 1)
         #expect(fetched[0].budgetPeriod == .weekly)
     }
@@ -668,7 +664,7 @@ struct BudgetPeriodPersistenceTests {
         try context.save()
 
         let fetched = try context.fetch(FetchDescriptor<BudgetModel>())
-        #require(fetched.count == 1)
+        try #require(fetched.count == 1)
         #expect(fetched[0].budgetPeriod == .custom)
         #expect(fetched[0].customPeriodDays == 14)
     }

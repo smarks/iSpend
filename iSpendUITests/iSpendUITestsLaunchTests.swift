@@ -17,6 +17,12 @@ final class iSpendUITestsLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDownWithError() throws {
+        // Each UI configuration rotates the shared simulator; put it back in
+        // portrait for the classes that run after this one.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func testLaunch() throws {
         let app = XCUIApplication()
         app.launch()

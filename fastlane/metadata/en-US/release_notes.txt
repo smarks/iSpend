@@ -1,0 +1,7 @@
+- Priority picker redesigned with color-coded tap targets
+- Budget periods: set weekly, monthly, yearly, or custom budgets
+- Spending reports with pie charts by category
+- iCloud sync status indicator
+- CSV import and export
+- Reflection prompts while adding expenses
+- Inline budget editing from the overview

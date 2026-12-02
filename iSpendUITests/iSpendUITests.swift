@@ -15,6 +15,11 @@ final class iSpendUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // The simulator keeps whatever orientation it was left in, and a class
+        // that ran earlier, such as the launch tests, can leave it in landscape.
+        // Start every test in portrait so runs repeat; the row checks scroll, so
+        // they do not depend on it.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         // Pass a flag so the app can use an in-memory store if it supports it;
         // at minimum this isolates launches by resetting state expectations.
@@ -37,11 +42,11 @@ final class iSpendUITests: XCTestCase {
     }
 
     func testMainScreenShowsNecessaryExpensesSection() {
-        XCTAssertTrue(app.staticTexts["Necessary Expenses"].exists)
+        assertReachable("Necessary Expenses", in: app.collectionViews.firstMatch)
     }
 
     func testMainScreenShowsDiscretionaryExpensesSection() {
-        XCTAssertTrue(app.staticTexts["Discretionary Expenses"].exists)
+        assertReachable("Discretionary Expenses", in: app.collectionViews.firstMatch)
     }
 
     func testAddButtonExistsInToolbar() {
@@ -134,38 +139,69 @@ final class iSpendUITests: XCTestCase {
     }
 
     func testSettingsShowsBudgetsOption() {
-        let settingsButton = app.navigationBars["iSpend"].buttons.element(boundBy: 1)
-        settingsButton.tap()
-
-        XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Budgets"].exists ||
-                      app.staticTexts["Budgets"].exists)
+        assertReachable("Budgets", in: openSettingsList())
     }
 
     func testSettingsShowsDataManagementOption() {
-        let settingsButton = app.navigationBars["iSpend"].buttons.element(boundBy: 1)
-        settingsButton.tap()
-
-        XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Data Management"].exists ||
-                      app.staticTexts["Data Management"].exists)
+        assertReachable("Data Management", in: openSettingsList())
     }
 
     func testSettingsShowsCategoriesOption() {
-        let settingsButton = app.navigationBars["iSpend"].buttons.element(boundBy: 1)
-        settingsButton.tap()
-
-        XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Categories"].exists ||
-                      app.staticTexts["Categories"].exists)
+        assertReachable("Categories", in: openSettingsList())
     }
 
     func testSettingsShowsReflectionsOption() {
-        let settingsButton = app.navigationBars["iSpend"].buttons.element(boundBy: 1)
-        settingsButton.tap()
+        assertReachable("Reflections", in: openSettingsList())
+    }
 
+    // MARK: - Helpers
+
+    /// Opens Settings and returns its list, found by the Data Sync section
+    /// that heads it, so the main screen's list behind the sheet is not used.
+    /// The query stops matching once Data Sync scrolls away, so callers read
+    /// what they need from it before scrolling.
+    private func openSettingsList() -> XCUIElement {
+        app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
         XCTAssertTrue(app.staticTexts["Preferences and Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.cells.staticTexts["Reflections"].exists ||
-                      app.staticTexts["Reflections"].exists)
+        return app.collectionViews.containing(NSPredicate(format: "label == %@", "Data Sync")).firstMatch
+    }
+
+    /// Asserts that a user can reach the element labelled `label` in `list`.
+    ///
+    /// A SwiftUI List builds a row only once it scrolls on screen, so whether a
+    /// row exists at launch depends on screen height, orientation, Dynamic Type
+    /// and how much data the list holds. This drags the list up by half its
+    /// height, at most `maxSwipes` times, until an element with that label lies
+    /// inside the list and can be tapped.
+    private func assertReachable(
+        _ label: String,
+        in list: XCUIElement,
+        maxSwipes: Int = 10,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(list.waitForExistence(timeout: 3), "No list to search for \(label)", file: file, line: line)
+        // Read the frame once: the query that found the list may stop matching
+        // after the content it was found by scrolls away.
+        let listFrame = list.frame
+        let candidates = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+        func isReachable() -> Bool {
+            candidates.allElementsBoundByIndex.contains { $0.isHittable && listFrame.intersects($0.frame) }
+        }
+        var swipes = 0
+        while !isReachable() && swipes < maxSwipes {
+            dragUpHalfway(within: listFrame)
+            swipes += 1
+        }
+        XCTAssertTrue(isReachable(), "\(label) was not reachable after \(swipes) swipes", file: file, line: line)
+    }
+
+    /// Drags from three quarters to one quarter of `frame`'s height and holds,
+    /// so the list moves half a screen without a fling that could skip a row.
+    private func dragUpHalfway(within frame: CGRect) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.75))
+        let end = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.25))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 }

@@ -5,6 +5,6 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>ISpendPrivacyPolicyURL</key>
-	<string>https://github.com/smarks/iSpend/blob/main/PRIVACY.md</string>
+	<string>https://origamisoftware.com/privacy/#ispend</string>
 </dict>
 </plist>

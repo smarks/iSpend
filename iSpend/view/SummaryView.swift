@@ -14,7 +14,6 @@ struct SummaryView: View {
     let label: String
     @Bindable var budget: BudgetModel
     @State private var isEditingBudget = false
-    @State private var budgetAmountText = ""
 
     var totalExpenses: Double {
         expenses.reduce(0) { $0 + $1.amount }
@@ -63,7 +62,6 @@ struct SummaryView: View {
                 statColumn(label: "Spent", value: totalExpenses, color: balanceColor)
                 Spacer()
                 Button {
-                    budgetAmountText = String(format: "%.2f", budget.amount)
                     isEditingBudget = true
                 } label: {
                     statColumn(label: "Budget ✎", value: budget.amount, color: .blue)
@@ -75,15 +73,8 @@ struct SummaryView: View {
 
             progressBar
         }
-        .alert("Edit Budget", isPresented: $isEditingBudget) {
-            TextField("Amount", text: $budgetAmountText)
-                .keyboardType(.decimalPad)
-            Button("Save") {
-                if let value = Double(budgetAmountText), value >= 0 {
-                    budget.amount = value
-                }
-            }
-            Button("Cancel", role: .cancel) { }
+        .sheet(isPresented: $isEditingBudget) {
+            BudgetAmountEditor(budget: budget)
         }
     }
 

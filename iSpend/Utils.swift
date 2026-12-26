@@ -21,8 +21,8 @@ func separateNumbersAndLetters(from input: String) -> (letters: String, number: 
 
     let number = numberString.flatMap { Double($0) }
     var letters = input.replacingOccurrences(of: numberString ?? "", with: "")
-    // Strip currency symbols left behind after extracting the number
-    let currencySymbols = CharacterSet(charactersIn: Locale.current.currencySymbol ?? "$")
+    // Strip the currency symbol left behind after extracting the number
+    let currencySymbols = CharacterSet(charactersIn: currencySign)
     letters = letters.trimmingCharacters(in: currencySymbols.union(.whitespacesAndNewlines))
 
     return (letters, number)

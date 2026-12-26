@@ -20,6 +20,7 @@ struct ExpenseModelViewEditor: View {
     private var mediations: [EditableListItem]
 
     @State var expenseModel: ExpenseModel
+    @State private var amountEntry: MoneyEntry
     private let isNew: Bool
 
     let types = [ExpenseType.necessary, ExpenseType.discretionary]
@@ -102,6 +103,7 @@ struct ExpenseModelViewEditor: View {
         self.expenseModel = expenseModel
         self.isNew = isNew
         self._selectedCategory = State(initialValue: expenseModel.category)
+        self._amountEntry = State(initialValue: MoneyEntry(amount: expenseModel.amount, rule: .moreThanZero))
         // Normalize discretionaryValue to the slider range 1...7.
         // Handles new expenses (default is 0) and old expenses saved before
         // the slider existed. Seed based on typeMap so the slider starts in
@@ -112,7 +114,7 @@ struct ExpenseModelViewEditor: View {
     }
 
     private var disableSave: Bool {
-        expenseModel.name.isEmpty || expenseModel.amount <= 0
+        expenseModel.name.isEmpty || amountEntry.amount == nil
     }
 
     private var typeColor: Color {
@@ -181,20 +183,15 @@ struct ExpenseModelViewEditor: View {
                         .focused($isFocused)
                         .submitLabel(.done)
                         .onChange(of: isFocused) {
-                            if !isFocused && expenseModel.amount == 0.0 {
+                            if !isFocused && expenseModel.amount == 0 && amountEntry.isEmpty {
                                 let result = separateNumbersAndLetters(from: expenseModel.name)
-                                expenseModel.amount = result.number ?? 0.0
+                                amountEntry.text = MoneyEntry.editingText(for: result.number ?? 0, locale: .current)
                                 expenseModel.name = result.letters
                             }
                         }
                 }
 
-                HStack {
-                    Text("Amount:")
-                    TextField("Enter amount", value: $expenseModel.amount, format: .localCurrency)
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                }
+                MoneyField(label: "Amount:", entry: $amountEntry)
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -276,6 +273,8 @@ struct ExpenseModelViewEditor: View {
     }
 
     private func saveActivity() {
+        guard let amount = amountEntry.amount else { return }
+        expenseModel.amount = amount
         if isAddingNewCategory { finaliseNewCategory() }
         if isNew {
             modelContext.insert(expenseModel)

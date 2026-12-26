@@ -1,0 +1,113 @@
+//
+//  ISpendUITestCase.swift
+//  iSpendUITests
+//
+
+import XCTest
+
+/// Launches the app on a store of its own and holds the steps the tests share.
+class ISpendUITestCase: XCTestCase {
+    /// Opens the UI tests' own store, emptied first: see DataStore.
+    static let freshStore = ["--uitesting", "--uitesting-fresh"]
+
+    var app: XCUIApplication!
+    private var region = "en_US"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // The simulator keeps the orientation it was left in, and the launch
+        // tests can leave it in landscape.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Starts with an empty store.
+    func launch(region: String = "en_US") {
+        self.region = region
+        start(Self.freshStore)
+    }
+
+    /// Ends the app at once and starts it again on the same store, so only
+    /// what was really saved is still there.
+    func relaunch() {
+        app.terminate()
+        start(["--uitesting"])
+    }
+
+    private func start(_ arguments: [String]) {
+        app = XCUIApplication()
+        app.launchArguments = arguments + ["-AppleLocale", region, "-AppleLanguages", "(en)"]
+        app.launch()
+    }
+
+    func openNewExpense(named name: String) {
+        app.navigationBars["iSpend"].buttons.element(boundBy: 0).tap()
+        let nameField = app.textFields["Name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+        nameField.tap()
+        nameField.typeText(name)
+    }
+
+    func addExpense(named name: String, amount: String) {
+        openNewExpense(named: name)
+        let field = app.textFields["money-field"]
+        field.tap()
+        field.typeText(amount)
+        XCTAssertEqual(field.value as? String, amount)
+        app.navigationBars["Expense Editor"].buttons["Done"].tap()
+    }
+
+    /// The row for the expense whose label holds `text`.
+    func row(containing text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func expenseRow(named name: String) -> XCUIElement {
+        let row = row(containing: name)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No row for \(name)")
+        return row
+    }
+
+    func budgetButton(showing amount: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Budget' AND label CONTAINS %@", amount)).firstMatch
+    }
+
+    /// Types the necessary budget on the main screen.
+    func setBudget(_ text: String) {
+        budgetButton(showing: "$").tap()
+        let field = app.textFields["money-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // Typing before any tap fails unless the field has the focus already.
+        // It is deleted at once: a tap on a lone digit can put the cursor before it.
+        field.typeText("1" + XCUIKeyboardKey.delete.rawValue)
+        replaceText(in: field, with: text)
+        app.navigationBars["Edit Budget"].buttons["Save"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+    }
+
+    func openSettings(_ item: String) {
+        app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
+        let button = app.buttons[item]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+    }
+
+    func discardChanges() {
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        let discard = app.buttons["Discard Changes"].firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 5), "Cancel should ask first")
+        discard.tap()
+    }
+
+    /// What is typed in `field`; an empty field reports its placeholder.
+    func typedText(of field: XCUIElement) -> String {
+        let value = field.value as? String ?? ""
+        return value == field.placeholderValue ? "" : value
+    }
+
+    func replaceText(in field: XCUIElement, with text: String) {
+        // The right edge puts the cursor after the last digit.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = typedText(of: field)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+    }
+}

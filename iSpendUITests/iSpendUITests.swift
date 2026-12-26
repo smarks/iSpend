@@ -8,23 +8,12 @@
 import XCTest
 
 // swiftlint:disable type_name
-final class iSpendUITests: XCTestCase {
+final class iSpendUITests: ISpendUITestCase {
 // swiftlint:enable type_name
 
-    var app: XCUIApplication!
-
     override func setUpWithError() throws {
-        continueAfterFailure = false
-        // The simulator keeps whatever orientation it was left in, and a class
-        // that ran earlier, such as the launch tests, can leave it in landscape.
-        // Start every test in portrait so runs repeat; the row checks scroll, so
-        // they do not depend on it.
-        XCUIDevice.shared.orientation = .portrait
-        app = XCUIApplication()
-        // Pass a flag so the app can use an in-memory store if it supports it;
-        // at minimum this isolates launches by resetting state expectations.
-        app.launchArguments = ["--uitesting"]
-        app.launch()
+        try super.setUpWithError()
+        launch()
     }
 
     override func tearDownWithError() throws {

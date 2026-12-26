@@ -31,7 +31,7 @@ struct EditableListManager: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(items) { item in
+                ForEach(items, id: \.persistentModelID) { item in
                     EditableListRow(item: item)
                 }
                 .onDelete(perform: deleteItems)
@@ -69,22 +69,14 @@ struct EditableListManager: View {
         let newItem = EditableListItem(text: trimmed, type: itemType)
         modelContext.insert(newItem)
         newItemText = ""
-        do {
-            try modelContext.save()
-        } catch {
-            print("Failed to save item: \(error)")
-        }
+        modelContext.saveNow()
     }
 
     private func deleteItems(at offsets: IndexSet) {
         for index in offsets {
             modelContext.delete(items[index])
         }
-        do {
-            try modelContext.save()
-        } catch {
-            print("Failed to delete items: \(error)")
-        }
+        modelContext.saveNow()
     }
 }
 
@@ -116,11 +108,7 @@ struct EditableListRow: View {
     private func saveChanges() {
         if editedText != item.text {
             item.text = editedText
-            do {
-                try modelContext.save()
-            } catch {
-                print("Failed to save changes: \(error)")
-            }
+            modelContext.saveNow()
         }
     }
 }

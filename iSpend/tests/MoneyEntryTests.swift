@@ -98,8 +98,11 @@ struct MoneyEntryTests {
     @Test("Every problem has a message")
     func messages() {
         for problem in MoneyProblem.allCases {
-            let message = Bundle.main.localizedString(forKey: problem.rawValue, value: nil, table: "Money")
-            #expect(message != problem.rawValue)
+            #expect(Message.text(forKey: problem.rawValue, ["", ""]) != problem.rawValue)
+        }
+        for message in Message.allCases {
+            let text = message == .daysOutOfRange ? message.text(1, 2) : message.text("why")
+            #expect(text != message.rawValue)
         }
     }
 

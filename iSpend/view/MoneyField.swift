@@ -26,9 +26,7 @@ struct MoneyField: View {
             .contentShape(Rectangle())
             .onTapGesture { isFocused = true }
             if let problem = entry.problem {
-                Text(message(for: problem))
-                    .font(.footnote)
-                    .foregroundStyle(problem == .missing ? Color.secondary : Color.red)
+                ProblemText(text: message(for: problem), color: problem == .missing ? .secondary : .red)
                     .accessibilityIdentifier("money-problem")
             }
         }
@@ -83,16 +81,17 @@ struct MoneyField: View {
     private var placeholder: String { example(0) }
 
     private func message(for problem: MoneyProblem) -> String {
-        let format = Bundle.main.localizedString(forKey: problem.rawValue, value: nil, table: "Money")
+        let arguments: [CVarArg]
         switch problem {
         case .notANumber:
-            return String(format: format, example(12.5))
+            arguments = [example(12.5)]
         case .tooManyDecimals:
-            return String(format: format, MoneyEntry.fractionDigits)
+            arguments = [MoneyEntry.fractionDigits]
         case .tooLarge:
-            return String(format: format, MoneyEntry.limit.formatted(.currency(code: currencyCode).precision(.fractionLength(0)).locale(locale)))
+            arguments = [MoneyEntry.limit.formatted(.currency(code: currencyCode).precision(.fractionLength(0)).locale(locale))]
         case .missing, .negative, .zero:
-            return format
+            arguments = []
         }
+        return Message.text(forKey: problem.rawValue, arguments)
     }
 }

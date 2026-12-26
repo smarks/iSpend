@@ -22,15 +22,6 @@ struct SettingsView: View {
     @Query(filter: #Predicate<BudgetModel> { budget in budget.type == DISCRETIONARY })
     private var discretionaryBudgets: [BudgetModel]
 
-    // Budget creation is handled by iSpendApp on first launch; these just read.
-    private var necessaryBudget: BudgetModel {
-        necessaryBudgets.first ?? BudgetModel(type: NECESSARY, amount: 0)
-    }
-
-    private var discretionaryBudget: BudgetModel {
-        discretionaryBudgets.first ?? BudgetModel(type: DISCRETIONARY, amount: 0)
-    }
-
     @State private var showBudgetView: Bool = false
     @State private var showDataManagementView: Bool = false
     @State private var showReportsView: Bool = false
@@ -64,6 +55,7 @@ struct SettingsView: View {
                         } label: {
                             Text("Budgets")
                         }
+                        .disabled(necessaryBudgets.isEmpty || discretionaryBudgets.isEmpty)
                         Button {
                             showReportsView = true
                         } label: {
@@ -114,8 +106,11 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: $showBudgetView) {
-            BudgetsView(necessaryBudget: necessaryBudget, discretionaryBudget: discretionaryBudget)
-                .environment(\.modelContext, modelContext)
+            // ContentView, under this screen, keeps both budgets in the store.
+            if let necessaryBudget = necessaryBudgets.first, let discretionaryBudget = discretionaryBudgets.first {
+                BudgetsView(necessaryBudget: necessaryBudget, discretionaryBudget: discretionaryBudget)
+                    .environment(\.modelContext, modelContext)
+            }
         }
         .sheet(isPresented: $showReportsView) {
             ReportsView()

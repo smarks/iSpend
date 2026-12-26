@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 import SwiftUI
 
 struct SummaryView: View {
@@ -76,6 +77,7 @@ struct SummaryView: View {
         .sheet(isPresented: $isEditingBudget) {
             BudgetAmountEditor(budget: budget)
         }
+        .onChange(of: budget.periodMap) { modelContext.saveNow() }
     }
 
     private func statColumn(label: String, value: Double, color: Color) -> some View {

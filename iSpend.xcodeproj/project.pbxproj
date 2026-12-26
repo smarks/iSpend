@@ -34,9 +34,17 @@
 		22DF27572C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22DF27562C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift */; };
 		68B0A1012FE0000000680068 /* MoneyEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A1012FE0000000680068 /* MoneyEntry.swift */; };
 		68B0A2012FE0000000680068 /* MoneyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A2012FE0000000680068 /* MoneyField.swift */; };
-		68B0A3012FE0000000680068 /* Money.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 68F0A3012FE0000000680068 /* Money.xcstrings */; };
+		68B0A3012FE0000000680068 /* Messages.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 68F0A3012FE0000000680068 /* Messages.xcstrings */; };
 		68B0A4012FE0000000680068 /* MoneyEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A4012FE0000000680068 /* MoneyEntryTests.swift */; };
 		68B0A5012FE0000000680068 /* MoneyEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */; };
+		71B0A1012FE0000000710071 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A1012FE0000000710071 /* DataStore.swift */; };
+		71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A2012FE0000000710071 /* ExpenseDraft.swift */; };
+		71B0A3012FE0000000710071 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A3012FE0000000710071 /* BudgetDraft.swift */; };
+		71B0A4012FE0000000710071 /* DiscardGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A4012FE0000000710071 /* DiscardGuard.swift */; };
+		71B0A5012FE0000000710071 /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A5012FE0000000710071 /* Message.swift */; };
+		71B0A6012FE0000000710071 /* EditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A6012FE0000000710071 /* EditingTests.swift */; };
+		71B0A7012FE0000000710071 /* EditingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A7012FE0000000710071 /* EditingUITests.swift */; };
+		71B0A8012FE0000000710071 /* ISpendUITestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A8012FE0000000710071 /* ISpendUITestCase.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,9 +104,17 @@
 		515A85BA272FD57B00C6A00C /* iSpend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iSpend.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		68F0A1012FE0000000680068 /* MoneyEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyEntry.swift; sourceTree = "<group>"; };
 		68F0A2012FE0000000680068 /* MoneyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyField.swift; sourceTree = "<group>"; };
-		68F0A3012FE0000000680068 /* Money.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Money.xcstrings; sourceTree = "<group>"; };
+		68F0A3012FE0000000680068 /* Messages.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Messages.xcstrings; sourceTree = "<group>"; };
 		68F0A4012FE0000000680068 /* MoneyEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyEntryTests.swift; sourceTree = "<group>"; };
 		68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyEntryUITests.swift; sourceTree = "<group>"; };
+		71F0A1012FE0000000710071 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
+		71F0A2012FE0000000710071 /* ExpenseDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDraft.swift; sourceTree = "<group>"; };
+		71F0A3012FE0000000710071 /* BudgetDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraft.swift; sourceTree = "<group>"; };
+		71F0A4012FE0000000710071 /* DiscardGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscardGuard.swift; sourceTree = "<group>"; };
+		71F0A5012FE0000000710071 /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
+		71F0A6012FE0000000710071 /* EditingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditingTests.swift; sourceTree = "<group>"; };
+		71F0A7012FE0000000710071 /* EditingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditingUITests.swift; sourceTree = "<group>"; };
+		71F0A8012FE0000000710071 /* ISpendUITestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISpendUITestCase.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -133,6 +149,9 @@
 				22D206FD2C7DF7410059DB2A /* EditableListItemModel.swift */,
 				22D207012C7DF8150059DB2A /* BudgetModel.swift */,
 				68F0A1012FE0000000680068 /* MoneyEntry.swift */,
+				71F0A3012FE0000000710071 /* BudgetDraft.swift */,
+				71F0A2012FE0000000710071 /* ExpenseDraft.swift */,
+				71F0A1012FE0000000710071 /* DataStore.swift */,
 			);
 			path = model;
 			sourceTree = "<group>";
@@ -148,6 +167,8 @@
 				22D207032C7DFC800059DB2A /* SettingsView.swift */,
 				22D207052C7E01B80059DB2A /* BudgetView.swift */,
 				68F0A2012FE0000000680068 /* MoneyField.swift */,
+				71F0A5012FE0000000710071 /* Message.swift */,
+				71F0A4012FE0000000710071 /* DiscardGuard.swift */,
 				22D207092C7E07200059DB2A /* AboutView.swift */,
 				22D2070B2C7E22B20059DB2A /* DataManagementView.swift */,
 				2258BCF92E7B63740093F84B /* Constants.swift */,
@@ -174,6 +195,7 @@
 			children = (
 				2270D4E62B9B8167004D26B8 /* AddItemTestCase.swift */,
 				68F0A4012FE0000000680068 /* MoneyEntryTests.swift */,
+				71F0A6012FE0000000710071 /* EditingTests.swift */,
 			);
 			path = tests;
 			sourceTree = "<group>";
@@ -183,6 +205,8 @@
 			children = (
 				2270D4F32B9B8E4A004D26B8 /* iSpendUITests.swift */,
 				68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */,
+				71F0A8012FE0000000710071 /* ISpendUITestCase.swift */,
+				71F0A7012FE0000000710071 /* EditingUITests.swift */,
 				2270D4F52B9B8E4A004D26B8 /* iSpendUITestsLaunchTests.swift */,
 			);
 			path = iSpendUITests;
@@ -197,7 +221,7 @@
 				2206E4092C6BA485000B5AE4 /* model */,
 				2276FDE92A70526300E0B60F /* Assets.xcassets */,
 				2276FDE22A70526200E0B60F /* FormatStyle-LocalCurrency.swift */,
-				68F0A3012FE0000000680068 /* Money.xcstrings */,
+				68F0A3012FE0000000680068 /* Messages.xcstrings */,
 				22C7D9652B97E27E00FA6A4D /* iSpend.entitlements */,
 				2276FE012A7192E700E0B60F /* README.md */,
 				2270D4E52B9B8142004D26B8 /* tests */,
@@ -360,7 +384,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2276FDFC2A70526300E0B60F /* Assets.xcassets in Resources */,
-				68B0A3012FE0000000680068 /* Money.xcstrings in Resources */,
+				68B0A3012FE0000000680068 /* Messages.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -373,6 +397,8 @@
 			files = (
 				2270D4F42B9B8E4A004D26B8 /* iSpendUITests.swift in Sources */,
 				68B0A5012FE0000000680068 /* MoneyEntryUITests.swift in Sources */,
+				71B0A8012FE0000000710071 /* ISpendUITestCase.swift in Sources */,
+				71B0A7012FE0000000710071 /* EditingUITests.swift in Sources */,
 				2270D4F62B9B8E4A004D26B8 /* iSpendUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -384,6 +410,7 @@
 				22C3457C2B9E534C0049D67D /* iSpendUnitTest.swift in Sources */,
 				2270D4E72B9B8167004D26B8 /* AddItemTestCase.swift in Sources */,
 				68B0A4012FE0000000680068 /* MoneyEntryTests.swift in Sources */,
+				71B0A6012FE0000000710071 /* EditingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -394,11 +421,16 @@
 				22CF97CA2E7B7B08001E0E80 /* EditableListManager.swift in Sources */,
 				22D207022C7DF8150059DB2A /* BudgetModel.swift in Sources */,
 				68B0A1012FE0000000680068 /* MoneyEntry.swift in Sources */,
+				71B0A3012FE0000000710071 /* BudgetDraft.swift in Sources */,
+				71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */,
+				71B0A1012FE0000000710071 /* DataStore.swift in Sources */,
 				2258BCFA2E7B63740093F84B /* Constants.swift in Sources */,
 				2276FDEE2A70526300E0B60F /* FormatStyle-LocalCurrency.swift in Sources */,
 				22D206FE2C7DF7410059DB2A /* EditableListItemModel.swift in Sources */,
 				22D207062C7E01B80059DB2A /* BudgetView.swift in Sources */,
 				68B0A2012FE0000000680068 /* MoneyField.swift in Sources */,
+				71B0A5012FE0000000710071 /* Message.swift in Sources */,
+				71B0A4012FE0000000710071 /* DiscardGuard.swift in Sources */,
 				22DF27572C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift in Sources */,
 				22D207042C7DFC800059DB2A /* SettingsView.swift in Sources */,
 				2299EFB42C7A9C8300252AE1 /* SummaryView.swift in Sources */,

@@ -17,6 +17,20 @@ struct SortState {
     var ascending: Bool = false  // default: newest first
 }
 
+/// What the expense editor is open on. It holds a copy, not the stored expense,
+/// which another device can delete while the editor is open.
+enum ExpenseEditorTarget: Identifiable {
+    case new(type: Int)
+    case existing(id: PersistentIdentifier, draft: ExpenseDraft)
+
+    var id: PersistentIdentifier? {
+        switch self {
+        case .new: return nil
+        case .existing(let id, _): return id
+        }
+    }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
 
@@ -32,40 +46,42 @@ struct ContentView: View {
     @Query(filter: #Predicate<BudgetModel> { budget in budget.type == DISCRETIONARY })
     private var discretionaryBudgets: [BudgetModel]
 
-    private var necessaryBudget: BudgetModel {
-        necessaryBudgets.first ?? BudgetModel(type: NECESSARY, amount: 0)
+    // Nil only for the moment before `addMissingDefaults` puts one back. An
+    // unsaved stand-in must never be shown: edits to it would be lost.
+    private var necessaryBudget: BudgetModel? { necessaryBudgets.first }
+    private var discretionaryBudget: BudgetModel? { discretionaryBudgets.first }
+
+    private var isBudgetMissing: Bool {
+        necessaryBudgets.isEmpty || discretionaryBudgets.isEmpty
     }
 
-    private var discretionaryBudget: BudgetModel {
-        discretionaryBudgets.first ?? BudgetModel(type: DISCRETIONARY, amount: 0)
+    private func inPeriod(_ expenses: [ExpenseModel], of budget: BudgetModel?) -> [ExpenseModel] {
+        guard let budget else { return expenses }
+        let start = budget.currentPeriodStart
+        let end = budget.currentPeriodEnd
+        return expenses.filter { $0.date >= start && $0.date < end }
     }
 
     private var necessaryExpensesInPeriod: [ExpenseModel] {
-        let start = necessaryBudget.currentPeriodStart
-        let end = necessaryBudget.currentPeriodEnd
-        return necessaryExpenses.filter { $0.date >= start && $0.date < end }
+        inPeriod(necessaryExpenses, of: necessaryBudget)
     }
 
     private var discretionaryExpensesInPeriod: [ExpenseModel] {
-        let start = discretionaryBudget.currentPeriodStart
-        let end = discretionaryBudget.currentPeriodEnd
-        return discretionaryExpenses.filter { $0.date >= start && $0.date < end }
+        inPeriod(discretionaryExpenses, of: discretionaryBudget)
     }
 
-    private var necessaryPeriodIDs: Set<UUID> {
-        Set(necessaryExpensesInPeriod.map(\.id))
+    private var necessaryPeriodIDs: Set<PersistentIdentifier> {
+        Set(necessaryExpensesInPeriod.map(\.persistentModelID))
     }
 
-    private var discretionaryPeriodIDs: Set<UUID> {
-        Set(discretionaryExpensesInPeriod.map(\.id))
+    private var discretionaryPeriodIDs: Set<PersistentIdentifier> {
+        Set(discretionaryExpensesInPeriod.map(\.persistentModelID))
     }
 
-    @State private var showingAddEntry: Bool = false
+    @State private var editorTarget: ExpenseEditorTarget?
     @State private var showingSettings: Bool = false
-    @State private var selectedItem: ExpenseModel?
     @State private var necessarySort = SortState()
     @State private var discretionarySort = SortState()
-    @State private var newExpenseType: Int = NECESSARY
 
     private func sorted(_ expenses: [ExpenseModel], by state: SortState) -> [ExpenseModel] {
         switch state.field {
@@ -89,7 +105,9 @@ struct ContentView: View {
                 }
 
                 Section(header: sectionHeader("Necessary Expenses", type: NECESSARY)) {
-                    SummaryView(expenses: necessaryExpensesInPeriod, label: "Necessary", budget: necessaryBudget)
+                    if let necessaryBudget {
+                        SummaryView(expenses: necessaryExpensesInPeriod, label: "Necessary", budget: necessaryBudget)
+                    }
                     Heading(sortState: $necessarySort)
                     if necessaryExpenses.isEmpty {
                         Text("No expenses yet")
@@ -98,21 +116,25 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 4)
                     } else {
-                        ForEach(sorted(necessaryExpenses, by: necessarySort)) { item in
-                            ExpenseModelView(
-                                expenseModel: item,
-                                isInPeriod: necessaryPeriodIDs.contains(item.id)
-                            )
-                            .onTapGesture(count: 2) {
-                                selectedItem = item
-                                showingAddEntry = true
+                        ForEach(sorted(necessaryExpenses, by: necessarySort), id: \.persistentModelID) { item in
+                            Button {
+                                editorTarget = .existing(id: item.persistentModelID, draft: ExpenseDraft(item))
+                            } label: {
+                                ExpenseModelView(
+                                    expenseModel: item,
+                                    isInPeriod: necessaryPeriodIDs.contains(item.persistentModelID)
+                                )
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the expense for editing")
                         }.onDelete { offsets in delete(from: sorted(necessaryExpenses, by: necessarySort), at: offsets) }
                     }
                 }
 
                 Section(header: sectionHeader("Discretionary Expenses", type: DISCRETIONARY)) {
-                    SummaryView(expenses: discretionaryExpensesInPeriod, label: "Discretionary", budget: discretionaryBudget)
+                    if let discretionaryBudget {
+                        SummaryView(expenses: discretionaryExpensesInPeriod, label: "Discretionary", budget: discretionaryBudget)
+                    }
                     Heading(sortState: $discretionarySort)
                     if discretionaryExpenses.isEmpty {
                         Text("No expenses yet")
@@ -121,15 +143,17 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 4)
                     } else {
-                        ForEach(sorted(discretionaryExpenses, by: discretionarySort)) { item in
-                            ExpenseModelView(
-                                expenseModel: item,
-                                isInPeriod: discretionaryPeriodIDs.contains(item.id)
-                            )
-                            .onTapGesture(count: 2) {
-                                selectedItem = item
-                                showingAddEntry = true
+                        ForEach(sorted(discretionaryExpenses, by: discretionarySort), id: \.persistentModelID) { item in
+                            Button {
+                                editorTarget = .existing(id: item.persistentModelID, draft: ExpenseDraft(item))
+                            } label: {
+                                ExpenseModelView(
+                                    expenseModel: item,
+                                    isInPeriod: discretionaryPeriodIDs.contains(item.persistentModelID)
+                                )
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the expense for editing")
                         }.onDelete { offsets in delete(from: sorted(discretionaryExpenses, by: discretionarySort), at: offsets) }
                     }
                 }
@@ -138,8 +162,7 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        newExpenseType = NECESSARY
-                        showingAddEntry = true
+                        editorTarget = .new(type: NECESSARY)
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -152,10 +175,16 @@ struct ContentView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showingAddEntry, onDismiss: { selectedItem = nil }) {
-                let isNew = selectedItem == nil
-                let item = selectedItem ?? ExpenseModel(type: newExpenseType)
-                ExpenseModelViewEditor(expenseModel: item, isNew: isNew)
+            .onChange(of: isBudgetMissing, initial: true) { _, isMissing in
+                guard isMissing else { return }
+                do {
+                    try DataStore.addMissingDefaults(in: modelContext)
+                } catch {
+                    print("Could not add the missing budgets: \(error)")
+                }
+            }
+            .sheet(item: $editorTarget) { target in
+                ExpenseModelViewEditor(target: target)
                     .environment(\.modelContext, modelContext)
             }
             .sheet(isPresented: $showingSettings) {
@@ -173,8 +202,7 @@ struct ContentView: View {
                 .textCase(nil)
             Spacer()
             Button {
-                newExpenseType = type
-                showingAddEntry = true
+                editorTarget = .new(type: type)
             } label: {
                 Image(systemName: "plus")
                     .font(.caption)
@@ -189,6 +217,7 @@ struct ContentView: View {
         for index in offsets {
             modelContext.delete(expenses[index])
         }
+        modelContext.saveNow()
     }
 }
 
@@ -197,10 +226,13 @@ struct Heading: View {
 
     var body: some View {
         HStack {
+            // Room for the row's dot and arrow, so the columns line up.
+            Color.clear.frame(width: ExpenseModelView.dotWidth, height: 1)
             columnHeader("Date",     field: .date)
             columnHeader("Name",     field: .name)
             columnHeader("Category", field: .category)
             columnHeader("Amount",   field: .amount)
+            ExpenseModelView.chevron.hidden()
         }
     }
 

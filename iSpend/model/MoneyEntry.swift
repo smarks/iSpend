@@ -6,7 +6,7 @@
 import Foundation
 
 /// Why the text in a money field is not an amount that can be saved.
-/// Each case names its message in Money.xcstrings.
+/// Each case names its message in Messages.xcstrings.
 enum MoneyProblem: String, Error, CaseIterable {
     case missing
     case notANumber
@@ -21,7 +21,7 @@ enum MoneyProblem: String, Error, CaseIterable {
 /// The text is kept exactly as typed and read in the user's region, so nothing
 /// is reformatted under the cursor and nothing is guessed. An amount that has
 /// not been edited keeps its stored value.
-struct MoneyEntry {
+struct MoneyEntry: Equatable {
     /// Whether an empty field or a zero can be saved.
     enum Rule {
         /// An expense: more than zero.
@@ -176,7 +176,7 @@ struct MoneyEntry {
 
     /// `text` in the digits 0 to 9, whatever script it is typed in, or nil if
     /// it holds anything else.
-    private static func digits(in text: String) -> String? {
+    static func digits(in text: String) -> String? {
         var plain = ""
         for character in text {
             guard character.unicodeScalars.allSatisfy({ $0.properties.numericType == .decimal }),

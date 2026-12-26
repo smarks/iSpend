@@ -10,8 +10,18 @@ import SwiftData
 import SwiftUI
 
 struct ExpenseModelView: View {
-    @State var expenseModel: ExpenseModel
+    let expenseModel: ExpenseModel
     var isInPeriod: Bool = true
+
+    static let dotWidth: CGFloat = 7
+
+    /// The arrow that says a row opens. The headings hold the same space.
+    static var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
 
     private var priorityColor: Color {
         switch expenseModel.discretionaryValue {
@@ -29,7 +39,7 @@ struct ExpenseModelView: View {
         HStack {
             Circle()
                 .fill(priorityColor)
-                .frame(width: 7, height: 7)
+                .frame(width: Self.dotWidth, height: Self.dotWidth)
 
             Text(expenseModel.date, format: .dateTime.month(.twoDigits).day(.twoDigits))
                 .fontWeight(.regular).font(.caption)
@@ -46,7 +56,10 @@ struct ExpenseModelView: View {
             Text(expenseModel.amount, format: .localCurrency)
                 .fontWeight(.regular).font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+            Self.chevron
         }
+        .contentShape(Rectangle())
         .opacity(isInPeriod ? 1.0 : 0.35)
     }
 }

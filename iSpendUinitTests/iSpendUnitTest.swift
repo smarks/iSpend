@@ -562,77 +562,6 @@ struct BudgetBusinessLogicTests {
     }
 }
 
-// MARK: - Expense Editor Save Validation
-
-@Suite("Expense Editor Save Validation")
-struct EditorSaveValidationTests {
-
-    // Mirrors the logic of ExpenseModelViewEditor.disableSave:
-    //   expenseModel.name.isEmpty || expenseModel.amount <= 0
-
-    @Test("Empty name disables save")
-    func emptyNameDisablesSave() {
-        let model = ExpenseModel(name: "", amount: 10.0)
-        let shouldDisable = model.name.isEmpty || model.amount <= 0
-        #expect(shouldDisable)
-    }
-
-    @Test("Zero amount disables save")
-    func zeroAmountDisablesSave() {
-        let model = ExpenseModel(name: "Coffee", amount: 0)
-        let shouldDisable = model.name.isEmpty || model.amount <= 0
-        #expect(shouldDisable)
-    }
-
-    @Test("Negative amount disables save")
-    func negativeAmountDisablesSave() {
-        let model = ExpenseModel(name: "Coffee", amount: -1.0)
-        let shouldDisable = model.name.isEmpty || model.amount <= 0
-        #expect(shouldDisable)
-    }
-
-    @Test("Valid name and positive amount enables save")
-    func validInputEnablesSave() {
-        let model = ExpenseModel(name: "Coffee", amount: 4.50)
-        let shouldDisable = model.name.isEmpty || model.amount <= 0
-        #expect(!shouldDisable)
-    }
-
-    @Test("Very small positive amount enables save")
-    func verySmallAmountEnablesSave() {
-        let model = ExpenseModel(name: "Tip", amount: 0.01)
-        let shouldDisable = model.name.isEmpty || model.amount <= 0
-        #expect(!shouldDisable)
-    }
-}
-
-// MARK: - Slider → ExpenseType Mapping
-
-@Suite("Slider to ExpenseType Mapping")
-struct SliderMappingTests {
-
-    // Mirrors ExpenseModelViewEditor slider onChange logic:
-    //   typeMap = newValue > 3 ? DISCRETIONARY : NECESSARY
-
-    @Test("Slider values 1, 2, 3 map to NECESSARY", arguments: [1.0, 2.0, 3.0])
-    func lowSliderIsNecessary(value: Double) {
-        let result = value > 3 ? DISCRETIONARY : NECESSARY
-        #expect(result == NECESSARY)
-    }
-
-    @Test("Slider values 4, 5, 6, 7 map to DISCRETIONARY", arguments: [4.0, 5.0, 6.0, 7.0])
-    func highSliderIsDiscretionary(value: Double) {
-        let result = value > 3 ? DISCRETIONARY : NECESSARY
-        #expect(result == DISCRETIONARY)
-    }
-
-    @Test("Boundary: 3.0 maps to NECESSARY, 4.0 maps to DISCRETIONARY")
-    func boundary() {
-        #expect((3.0 > 3 ? DISCRETIONARY : NECESSARY) == NECESSARY)
-        #expect((4.0 > 3 ? DISCRETIONARY : NECESSARY) == DISCRETIONARY)
-    }
-}
-
 // MARK: - Priority Color Tiers
 
 @Suite("Priority Color Tiers")
@@ -1259,8 +1188,6 @@ extension SystemPasteboardTests {
 @Suite("Import Duplicate Detection")
 struct ImportDuplicateDetectionTests {
 
-    private let calendar = Calendar.current
-
     private func makeDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
         var comps = DateComponents()
         comps.year = year; comps.month = month; comps.day = day
@@ -1268,11 +1195,7 @@ struct ImportDuplicateDetectionTests {
     }
 
     private func isDuplicate(_ incoming: ExpenseModel, among existing: [ExpenseModel]) -> Bool {
-        existing.contains { e in
-            e.name == incoming.name &&
-            e.amount == incoming.amount &&
-            calendar.isDate(e.date, inSameDayAs: incoming.date)
-        }
+        existing.contains { $0.isSamePurchase(as: incoming) }
     }
 
     @Test("Exact match on name, amount, and date is a duplicate")
@@ -1568,7 +1491,7 @@ struct CategoryAggregationTests {
 struct PeriodIDSetTests {
 
     // Mirrors ContentView's O(1) isInPeriod check:
-    //   Set(expensesInPeriod.map(\.id)).contains(item.id)
+    //   Set(expensesInPeriod.map(\.persistentModelID)).contains(item.persistentModelID)
 
     @Test("In-period expense ID is found in the set")
     func inPeriodFound() {

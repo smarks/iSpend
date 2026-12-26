@@ -81,17 +81,19 @@ struct DataManagementView: View {
             // All modals at NavigationStack level to avoid SwiftUI single-modal-per-view limits.
             .confirmationDialog("Delete all expense data?", isPresented: $showExpenseResetConfirm, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
-                    deleteModel(ExpenseModel.self, errorMessage: "Failed to clear expense data")
+                    reset(DataStore.resetExpenses)
                 }
             }
-            .confirmationDialog("Delete budget data?", isPresented: $showBudgetResetConfirm, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    deleteModel(BudgetModel.self, errorMessage: "Failed to clear budget data")
+            .confirmationDialog("Reset both budgets?", isPresented: $showBudgetResetConfirm, titleVisibility: .visible) {
+                Button("Reset", role: .destructive) {
+                    reset(DataStore.resetBudgets)
                 }
+            } message: {
+                Text("Both amounts go back to zero, and both periods to monthly.")
             }
-            .confirmationDialog("Delete all categories and reflections?", isPresented: $showCategoryResetConfirm, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    deleteModel(EditableListItem.self, errorMessage: "Failed to delete categories and reflections")
+            .confirmationDialog("Replace your categories and reflections with the original ones?", isPresented: $showCategoryResetConfirm, titleVisibility: .visible) {
+                Button("Reset", role: .destructive) {
+                    reset(DataStore.resetCategoriesAndReflections)
                 }
             }
             .sheet(isPresented: $showShareSheet) {
@@ -208,50 +210,31 @@ struct DataManagementView: View {
     }
 
     private func performImport(replace: Bool) {
-        if replace {
-            try? modelContext.delete(model: ExpenseModel.self)
-        }
-
-        let existingExpenses: [ExpenseModel] = replace
-            ? []
-            : (try? modelContext.fetch(FetchDescriptor<ExpenseModel>())) ?? []
-
-        let calendar = Calendar.current
-        var insertedCount = 0
-        var skippedCount = 0
-
-        for expense in pendingImportExpenses {
-            let isDuplicate = existingExpenses.contains { existing in
-                existing.name == expense.name &&
-                existing.amount == expense.amount &&
-                calendar.isDate(existing.date, inSameDayAs: expense.date)
-            }
-            if isDuplicate {
-                skippedCount += 1
-            } else {
-                modelContext.insert(expense)
-                insertedCount += 1
-            }
-        }
-
         let failedRows = pendingFailedRows
+        let expenses = pendingImportExpenses
         pendingImportExpenses = []
         pendingFailedRows = 0
-        var message = "\(insertedCount) record(s) imported."
-        if skippedCount > 0 { message += " \(skippedCount) duplicate(s) skipped." }
-        if failedRows > 0 { message += " \(failedRows) row(s) could not be parsed." }
-        importResultMessage = message
-        showImportResultAlert = true
+        do {
+            let count = try DataStore.importExpenses(expenses, replacing: replace, in: modelContext)
+            var message = "\(count.inserted) record(s) imported."
+            if count.skipped > 0 { message += " \(count.skipped) duplicate(s) skipped." }
+            if failedRows > 0 { message += " \(failedRows) row(s) could not be parsed." }
+            importResultMessage = message
+            showImportResultAlert = true
+        } catch {
+            errorMessage = Message.importFailed.text(error.localizedDescription)
+            showErrorAlert = true
+        }
     }
 
-    // MARK: - Shared helpers
+    // MARK: - Resetting
 
-    private func deleteModel<T: PersistentModel>(_ type: T.Type, errorMessage: String) {
+    private func reset(_ action: (ModelContext) throws -> Void) {
         do {
-            try modelContext.delete(model: type)
+            try action(modelContext)
             dismiss()
         } catch {
-            self.errorMessage = errorMessage
+            errorMessage = Message.resetFailed.text(error.localizedDescription)
             showErrorAlert = true
         }
     }

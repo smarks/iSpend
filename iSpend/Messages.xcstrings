@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "daysOutOfRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The number of days must be from %lld to %lld."
+          }
+        }
+      }
+    },
+    "importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The import failed, and nothing was changed: %@"
+          }
+        }
+      }
+    },
     "missing": {
       "extractionState": "manual",
       "localizations": {
@@ -30,6 +52,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The amount must be a number, such as %@."
+          }
+        }
+      }
+    },
+    "resetFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reset failed, and nothing was changed: %@"
+          }
+        }
+      }
+    },
+    "saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The expense could not be saved. It is still here, so you can try again: %@"
           }
         }
       }

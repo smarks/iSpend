@@ -29,6 +29,8 @@ enum ExpenseType: String, Codable, Equatable, CaseIterable {
 
 @Model
 final class ExpenseModel {
+    /// Not unique: expenses stored before this property was added all got the same
+    /// value. Use `persistentModelID` to tell expenses apart.
     var id: UUID = UUID()
     var name: String = ""
     var typeMap: Int = NECESSARY
@@ -60,5 +62,10 @@ final class ExpenseModel {
         self.date = date
         self.category = category
         self.discretionaryValue = discretionaryValue
+    }
+
+    /// Whether this is the same purchase: name, amount and day all match.
+    func isSamePurchase(as other: ExpenseModel) -> Bool {
+        name == other.name && amount == other.amount && Calendar.current.isDate(date, inSameDayAs: other.date)
     }
 }

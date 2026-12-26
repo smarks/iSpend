@@ -19,11 +19,14 @@ struct ExpenseModelViewEditor: View {
     @Query(filter: #Predicate<EditableListItem> { item in item.type == MEDIATION })
     private var mediations: [EditableListItem]
 
-    @State var expenseModel: ExpenseModel
-    @State private var amountEntry: MoneyEntry
-    private let isNew: Bool
-
-    let types = [ExpenseType.necessary, ExpenseType.discretionary]
+    /// The stored expense being edited, or nil for a new one.
+    private let expenseID: PersistentIdentifier?
+    /// Done was pressed. A second press must not add a new expense twice.
+    @State private var hasSaved = false
+    @State private var saveProblem = ""
+    @State private var isShowingSaveProblem = false
+    @State private var draft: ExpenseDraft
+    @State private var original: ExpenseDraft
 
     @State private var messageToReflectOn: String = ""
 
@@ -40,7 +43,7 @@ struct ExpenseModelViewEditor: View {
             opts.append((name, name))
         }
         // Include the expense's current category if it was deleted from Settings.
-        let current = expenseModel.category
+        let current = draft.category
         if !seen.contains(current) {
             opts.append((current, current))
         }
@@ -62,7 +65,7 @@ struct ExpenseModelViewEditor: View {
                     newCategoryText = ""
                 } else {
                     isAddingNewCategory = false
-                    expenseModel.category = newValue
+                    draft.category = newValue
                 }
             }
 
@@ -82,44 +85,45 @@ struct ExpenseModelViewEditor: View {
         guard !trimmed.isEmpty else { return }
         // Re-use existing category if one matches (case-insensitive) to avoid duplicates.
         if let existing = categories.first(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) {
-            expenseModel.category = existing.text
+            draft.category = existing.text
             selectedCategory = existing.text
         } else {
             let newItem = EditableListItem(text: trimmed, type: CATEGORY)
             modelContext.insert(newItem)
             // Save immediately so @Query picks it up and the Picker tag exists.
-            try? modelContext.save()
-            expenseModel.category = trimmed
+            modelContext.saveNow()
+            draft.category = trimmed
             selectedCategory = trimmed
         }
         isAddingNewCategory = false
     }
 
     private var datePicker: some View {
-        DatePicker("Date", selection: $expenseModel.date, in: ...Date())
+        DatePicker("Date", selection: $draft.date, in: ...Date())
     }
 
-    init(expenseModel: ExpenseModel, isNew: Bool = false) {
-        self.expenseModel = expenseModel
-        self.isNew = isNew
-        self._selectedCategory = State(initialValue: expenseModel.category)
-        self._amountEntry = State(initialValue: MoneyEntry(amount: expenseModel.amount, rule: .moreThanZero))
-        // Normalize discretionaryValue to the slider range 1...7.
-        // Handles new expenses (default is 0) and old expenses saved before
-        // the slider existed. Seed based on typeMap so the slider starts in
-        // the right zone (necessary → 2 "Important", discretionary → 5 "Discretionary").
-        if expenseModel.discretionaryValue < 1 || expenseModel.discretionaryValue > 7 {
-            expenseModel.discretionaryValue = expenseModel.typeMap == DISCRETIONARY ? 5 : 2
+    init(target: ExpenseEditorTarget) {
+        let draft: ExpenseDraft
+        switch target {
+        case .new(let type):
+            expenseID = nil
+            draft = ExpenseDraft(ExpenseModel(type: type))
+        case .existing(let id, let stored):
+            expenseID = id
+            draft = stored
         }
+        _draft = State(initialValue: draft)
+        _original = State(initialValue: draft)
+        _selectedCategory = State(initialValue: draft.category)
     }
 
-    private var disableSave: Bool {
-        expenseModel.name.isEmpty || amountEntry.amount == nil
+    private var hasChanges: Bool {
+        draft != original || (isAddingNewCategory && !newCategoryText.isEmpty)
     }
 
     private var typeColor: Color {
         // Must stay in sync with ExpenseModelView.priorityColor
-        colorForLevel(Int(expenseModel.discretionaryValue))
+        colorForLevel(draft.priority)
     }
 
     private func colorForLevel(_ level: Int) -> Color {
@@ -135,7 +139,7 @@ struct ExpenseModelViewEditor: View {
     }
 
     private var priorityLabel: String {
-        switch expenseModel.discretionaryValue {
+        switch draft.priority {
         case 1: return "Essential"
         case 2: return "Important"
         case 3: return "Necessary"
@@ -157,14 +161,6 @@ struct ExpenseModelViewEditor: View {
         }
     }
 
-    private var typePicker: some View {
-        Picker("Type", selection: $expenseModel.expenseType) {
-            ForEach(types, id: \.self) { type in
-                Text(type.rawValue)
-            }
-        }
-    }
-
     @State private var selectedCategory: String
     @State private var isAddingNewCategory = false
     @State private var newCategoryText = ""
@@ -179,19 +175,16 @@ struct ExpenseModelViewEditor: View {
 
                 HStack {
                     Text("Description:")
-                    TextField("Name", text: $expenseModel.name)
+                    TextField("Name", text: $draft.name)
                         .focused($isFocused)
                         .submitLabel(.done)
                         .onChange(of: isFocused) {
-                            if !isFocused && expenseModel.amount == 0 && amountEntry.isEmpty {
-                                let result = separateNumbersAndLetters(from: expenseModel.name)
-                                amountEntry.text = MoneyEntry.editingText(for: result.number ?? 0, locale: .current)
-                                expenseModel.name = result.letters
-                            }
+                            // Only a new expense: a saved one keeps the name it has.
+                            if !isFocused && expenseID == nil { draft.takeAmountFromName() }
                         }
                 }
 
-                MoneyField(label: "Amount:", entry: $amountEntry)
+                MoneyField(label: "Amount:", entry: $draft.amount)
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -205,17 +198,16 @@ struct ExpenseModelViewEditor: View {
                     }
 
                     HStack(spacing: 0) {
-                        ForEach(1...7, id: \.self) { level in
+                        ForEach(ExpenseDraft.priorities, id: \.self) { level in
                             Button {
-                                expenseModel.discretionaryValue = Double(level)
-                                expenseModel.typeMap = level > 3 ? DISCRETIONARY : NECESSARY
+                                draft.setPriority(level)
                                 UIImpactFeedbackGenerator(style: level > 3 ? .medium : .light).impactOccurred()
                             } label: {
                                 Circle()
                                     .fill(colorForLevel(level))
                                     .frame(width: 30, height: 30)
                                     .overlay {
-                                        if Int(expenseModel.discretionaryValue) == level {
+                                        if draft.priority == level {
                                             Circle()
                                                 .strokeBorder(.white, lineWidth: 3)
                                                 .shadow(radius: 2)
@@ -238,7 +230,7 @@ struct ExpenseModelViewEditor: View {
                     }
                 }
 
-                TextField("Notes", text: $expenseModel.note)
+                TextField("Notes", text: $draft.note)
                     .submitLabel(.done)
 
                 datePicker
@@ -258,39 +250,34 @@ struct ExpenseModelViewEditor: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         saveActivity()
-                        dismiss()
                     }
-                    .disabled(disableSave)
+                    .disabled(!draft.canSave || hasSaved)
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") {
-                        cancelActivity()
-                        dismiss()
-                    }
+                    CancelEditingButton(hasChanges: hasChanges) { dismiss() }
                 }
             }
         }
+        .interactiveDismissDisabled(hasChanges)
+        .alert("Error", isPresented: $isShowingSaveProblem) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveProblem)
+        }
     }
 
+    /// Closes the editor only once the expense is stored.
     private func saveActivity() {
-        guard let amount = amountEntry.amount else { return }
-        expenseModel.amount = amount
+        guard draft.canSave, !hasSaved else { return }
+        hasSaved = true
         if isAddingNewCategory { finaliseNewCategory() }
-        if isNew {
-            modelContext.insert(expenseModel)
-        }
         do {
-            try modelContext.save()
+            try DataStore.save(draft, original: original, expenseID: expenseID, in: modelContext)
+            dismiss()
         } catch {
-            print("Save failed: \(error)")
+            hasSaved = false
+            saveProblem = Message.saveFailed.text(error.localizedDescription)
+            isShowingSaveProblem = true
         }
-    }
-
-    private func cancelActivity() {
-        if !isNew {
-            // Discard any unsaved edits to the existing model.
-            modelContext.rollback()
-        }
-        // New models were never inserted, so they're simply discarded.
     }
 }

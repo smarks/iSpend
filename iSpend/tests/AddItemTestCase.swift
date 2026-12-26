@@ -494,50 +494,7 @@ struct EditableListItemCRUDTests {
     }
 }
 
-// MARK: - Default Data Initialization (mirrors iSpendApp.initializeDefaultDataIfNeeded)
-
-/// Runs the same seeding logic that iSpendApp performs on first launch.
-private func seedDefaultData(into context: ModelContext) throws {
-    let categoryDescriptor = FetchDescriptor<EditableListItem>(
-        predicate: #Predicate { $0.type == CATEGORY }
-    )
-    if (try context.fetch(categoryDescriptor)).isEmpty {
-        let defaults = ["Food", "Transport", "Shopping", "Entertainment", "Bills", "Other"]
-        for name in defaults {
-            context.insert(EditableListItem(text: name, type: CATEGORY))
-        }
-    }
-
-    let mediationDescriptor = FetchDescriptor<EditableListItem>(
-        predicate: #Predicate { $0.type == MEDIATION }
-    )
-    if (try context.fetch(mediationDescriptor)).isEmpty {
-        let defaults = [
-            "Take a moment to reflect on this purchase.",
-            "Will this bring lasting value?",
-            "Is this aligned with your goals?"
-        ]
-        for text in defaults {
-            context.insert(EditableListItem(text: text, type: MEDIATION))
-        }
-    }
-
-    let necessaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
-        predicate: #Predicate { $0.type == NECESSARY }
-    )
-    if (try context.fetch(necessaryBudgetDescriptor)).isEmpty {
-        context.insert(BudgetModel(type: NECESSARY, amount: 0))
-    }
-
-    let discretionaryBudgetDescriptor = FetchDescriptor<BudgetModel>(
-        predicate: #Predicate { $0.type == DISCRETIONARY }
-    )
-    if (try context.fetch(discretionaryBudgetDescriptor)).isEmpty {
-        context.insert(BudgetModel(type: DISCRETIONARY, amount: 0))
-    }
-
-    try context.save()
-}
+// MARK: - Default Data Initialization
 
 @Suite("Default Data Initialization")
 struct DefaultDataInitTests {
@@ -546,7 +503,7 @@ struct DefaultDataInitTests {
     func defaultCategoriesSeeded() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let descriptor = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == CATEGORY })
         let categories = try context.fetch(descriptor)
@@ -557,7 +514,7 @@ struct DefaultDataInitTests {
     func defaultMediationsSeeded() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let descriptor = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == MEDIATION })
         let mediations = try context.fetch(descriptor)
@@ -568,7 +525,7 @@ struct DefaultDataInitTests {
     func defaultNecessaryBudgetSeeded() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let descriptor = FetchDescriptor<BudgetModel>(predicate: #Predicate { $0.type == NECESSARY })
         let budgets = try context.fetch(descriptor)
@@ -580,7 +537,7 @@ struct DefaultDataInitTests {
     func defaultDiscretionaryBudgetSeeded() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let descriptor = FetchDescriptor<BudgetModel>(predicate: #Predicate { $0.type == DISCRETIONARY })
         let budgets = try context.fetch(descriptor)
@@ -592,8 +549,8 @@ struct DefaultDataInitTests {
     func seedingIsIdempotent() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
-        try seedDefaultData(into: context) // second call
+        try DataStore.addMissingDefaults(in: context)
+        try DataStore.addMissingDefaults(in: context) // second call
 
         let categoryDescriptor = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == CATEGORY })
         let categories = try context.fetch(categoryDescriptor)
@@ -608,7 +565,7 @@ struct DefaultDataInitTests {
     func defaultCategoryNames() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let descriptor = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == CATEGORY })
         let names = try context.fetch(descriptor).map { $0.text }
@@ -627,7 +584,7 @@ struct BudgetPeriodPersistenceTests {
     func seededBudgetsDefaultToMonthly() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        try seedDefaultData(into: context)
+        try DataStore.addMissingDefaults(in: context)
 
         let budgets = try context.fetch(FetchDescriptor<BudgetModel>())
         for budget in budgets {

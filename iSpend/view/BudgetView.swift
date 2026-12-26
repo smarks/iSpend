@@ -13,77 +13,78 @@ struct BudgetsView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @Bindable var necessaryBudget: BudgetModel
-    @Bindable var discretionaryBudget: BudgetModel
-
-    @State private var necessaryEntry: MoneyEntry
-    @State private var discretionaryEntry: MoneyEntry
+    private let necessaryBudget: BudgetModel
+    private let discretionaryBudget: BudgetModel
+    @State private var necessary: BudgetDraft
+    @State private var discretionary: BudgetDraft
+    @State private var originalNecessary: BudgetDraft
+    @State private var originalDiscretionary: BudgetDraft
 
     init(necessaryBudget: BudgetModel, discretionaryBudget: BudgetModel) {
         self.necessaryBudget = necessaryBudget
         self.discretionaryBudget = discretionaryBudget
-        _necessaryEntry = State(initialValue: MoneyEntry(amount: necessaryBudget.amount, rule: .zeroAllowed))
-        _discretionaryEntry = State(initialValue: MoneyEntry(amount: discretionaryBudget.amount, rule: .zeroAllowed))
+        let necessary = BudgetDraft(necessaryBudget)
+        let discretionary = BudgetDraft(discretionaryBudget)
+        _necessary = State(initialValue: necessary)
+        _discretionary = State(initialValue: discretionary)
+        _originalNecessary = State(initialValue: necessary)
+        _originalDiscretionary = State(initialValue: discretionary)
+    }
+
+    private var hasChanges: Bool {
+        necessary != originalNecessary || discretionary != originalDiscretionary
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Necessary Budget") {
-                    MoneyField(label: "Amount", entry: $necessaryEntry)
-                    Picker("Period", selection: $necessaryBudget.periodMap) {
-                        ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
-                            Text(period.rawValue).tag(period.intValue)
-                        }
-                    }
-                    if necessaryBudget.budgetPeriod == .custom {
-                        LabeledContent("Days in Period") {
-                            TextField("Days", value: $necessaryBudget.customPeriodDays, format: .number)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.numberPad)
-                        }
-                    }
-                }
-
-                Section("Discretionary Budget") {
-                    MoneyField(label: "Amount", entry: $discretionaryEntry)
-                    Picker("Period", selection: $discretionaryBudget.periodMap) {
-                        ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
-                            Text(period.rawValue).tag(period.intValue)
-                        }
-                    }
-                    if discretionaryBudget.budgetPeriod == .custom {
-                        LabeledContent("Days in Period") {
-                            TextField("Days", value: $discretionaryBudget.customPeriodDays, format: .number)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.numberPad)
-                        }
-                    }
-                }
+                Section("Necessary Budget") { BudgetFields(draft: $necessary) }
+                Section("Discretionary Budget") { BudgetFields(draft: $discretionary) }
             }
             .navigationTitle("Set Budgets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        modelContext.rollback()
-                        dismiss()
-                    }
+                    CancelEditingButton(hasChanges: hasChanges) { dismiss() }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") {
-                        guard let necessaryAmount = necessaryEntry.amount,
-                              let discretionaryAmount = discretionaryEntry.amount else { return }
-                        necessaryBudget.amount = necessaryAmount
-                        discretionaryBudget.amount = discretionaryAmount
-                        do {
-                            try modelContext.save()
-                        } catch {
-                            print("Failed to save budgets: \(error)")
-                        }
+                        necessary.apply(to: necessaryBudget, original: originalNecessary)
+                        discretionary.apply(to: discretionaryBudget, original: originalDiscretionary)
+                        modelContext.saveNow()
                         dismiss()
                     }
-                    .disabled(necessaryEntry.amount == nil || discretionaryEntry.amount == nil)
+                    .disabled(!necessary.canSave || !discretionary.canSave)
+                }
+            }
+        }
+        .interactiveDismissDisabled(hasChanges)
+    }
+}
+
+/// The fields for one budget.
+private struct BudgetFields: View {
+    @Binding var draft: BudgetDraft
+
+    var body: some View {
+        MoneyField(label: "Amount", entry: $draft.amount)
+        Picker("Period", selection: $draft.period) {
+            ForEach(BudgetPeriod.allCases, id: \.self) { period in
+                Text(period.rawValue).tag(period)
+            }
+        }
+        if draft.period == .custom {
+            VStack(alignment: .leading, spacing: 4) {
+                LabeledContent("Days in Period") {
+                    TextField("Days", text: $draft.daysText)
+                        .multilineTextAlignment(.trailing)
+                        .keyboardType(.numberPad)
+                        .accessibilityLabel("Days in Period")
+                }
+                if !draft.areDaysValid {
+                    ProblemText(text: Message.daysOutOfRange.text(
+                        BudgetDraft.dayLimits.lowerBound, BudgetDraft.dayLimits.upperBound
+                    ))
                 }
             }
         }
@@ -95,19 +96,22 @@ struct BudgetAmountEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    let budget: BudgetModel
-    @State private var entry: MoneyEntry
+    private let budget: BudgetModel
+    @State private var draft: BudgetDraft
+    @State private var original: BudgetDraft
     @FocusState private var isAmountFocused: Bool
 
     init(budget: BudgetModel) {
         self.budget = budget
-        _entry = State(initialValue: MoneyEntry(amount: budget.amount, rule: .zeroAllowed))
+        let draft = BudgetDraft(budget)
+        _draft = State(initialValue: draft)
+        _original = State(initialValue: draft)
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                MoneyField(label: "Amount", entry: $entry)
+                MoneyField(label: "Amount", entry: $draft.amount)
                     .focused($isAmountFocused)
             }
             .navigationTitle("Edit Budget")
@@ -115,23 +119,19 @@ struct BudgetAmountEditor: View {
             .onAppear { isAmountFocused = true }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    CancelEditingButton(hasChanges: draft != original) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        guard let amount = entry.amount else { return }
-                        budget.amount = amount
-                        do {
-                            try modelContext.save()
-                        } catch {
-                            print("Failed to save budget: \(error)")
-                        }
+                        draft.apply(to: budget, original: original)
+                        modelContext.saveNow()
                         dismiss()
                     }
-                    .disabled(entry.amount == nil)
+                    .disabled(draft.amount.amount == nil)
                 }
             }
         }
         .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(draft != original)
     }
 }

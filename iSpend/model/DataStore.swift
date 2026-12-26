@@ -31,6 +31,24 @@ enum DataStore {
         }
     }
 
+    /// Where the app keeps what is not in the store. UI tests have their own, so
+    /// they never touch a person's data.
+    static let defaults: UserDefaults = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--uitesting") {
+            guard let defaults = UserDefaults(suiteName: uiTestDefaultsName) else {
+                fatalError("Could not open the UI test defaults")
+            }
+            return defaults
+        }
+        #endif
+        return .standard
+    }()
+
+    #if DEBUG
+    private static let uiTestDefaultsName = "uitesting"
+    #endif
+
     static func makeContainer() -> ModelContainer {
         #if DEBUG
         if let container = makeUITestContainer(arguments: ProcessInfo.processInfo.arguments) {
@@ -56,6 +74,7 @@ enum DataStore {
         do {
             try FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
             if arguments.contains("--uitesting-fresh") {
+                defaults.removePersistentDomain(forName: uiTestDefaultsName)
                 for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
                     try FileManager.default.removeItem(atPath: url.path + suffix)
                 }
@@ -158,24 +177,34 @@ enum DataStore {
         in context: ModelContext
     ) throws -> (inserted: Int, skipped: Int) {
         var inserted = 0
-        var skipped = 0
         try allOrNothing(in: context) {
-            var stored: [ExpenseModel] = []
             if replacing {
                 try deleteAll(ExpenseModel.self, in: context)
+                expenses.forEach { context.insert($0) }
+                inserted = expenses.count
             } else {
-                stored = try context.fetch(FetchDescriptor<ExpenseModel>())
-            }
-            for expense in expenses {
-                if stored.contains(where: { $0.isSamePurchase(as: expense) }) {
-                    skipped += 1
-                } else {
-                    context.insert(expense)
-                    inserted += 1
-                }
+                inserted = try insertMissing(expenses, in: context)
             }
         }
-        return (inserted, skipped)
+        return (inserted, expenses.count - inserted)
+    }
+
+    /// Adds the expenses that are not stored yet and returns how many that was.
+    /// Each stored expense stands for one of them, so of two equal purchases
+    /// one is still added when only one is stored. The caller saves.
+    static func insertMissing(_ expenses: [ExpenseModel], in context: ModelContext) throws -> Int {
+        var unmatched = try context.fetch(FetchDescriptor<ExpenseModel>())
+        var missing = expenses
+        // Exact copies first, so that a similar purchase cannot take their place.
+        for isMatch in [ExpenseModel.isCopy(of:), ExpenseModel.isSamePurchase(as:)] {
+            missing.removeAll { expense in
+                guard let match = unmatched.firstIndex(where: { isMatch($0)(expense) }) else { return false }
+                unmatched.remove(at: match)
+                return true
+            }
+        }
+        missing.forEach { context.insert($0) }
+        return missing.count
     }
 
     /// Saves an edited expense. If it was deleted meanwhile, as by another

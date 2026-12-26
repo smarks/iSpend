@@ -13,9 +13,26 @@ import SwiftUI
 struct iSpendApp: App {
     private let sharedModelContainer = DataStore.makeContainer()
 
+    /// What went wrong before the first screen, for that screen to say.
+    @State private var startupProblem: String?
+
     init() {
+        let context = sharedModelContainer.mainContext
+        var problem: String?
         do {
-            try DataStore.addMissingDefaults(in: sharedModelContainer.mainContext)
+            // Before the defaults, which are only for someone with no data.
+            try Version1Data.bringOver(
+                from: DataStore.defaults,
+                into: context,
+                isStoreKept: !sharedModelContainer.configurations.contains(where: \.isStoredInMemoryOnly)
+            )
+        } catch {
+            print("Could not bring over the data from version 1: \(error)")
+            problem = Message.version1DataFailed.text()
+        }
+        _startupProblem = State(initialValue: problem)
+        do {
+            try DataStore.addMissingDefaults(in: context)
         } catch {
             print("Could not add the default data: \(error)")
         }
@@ -23,7 +40,7 @@ struct iSpendApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(startupProblem: $startupProblem)
         }
         .modelContainer(sharedModelContainer)
     }

@@ -21,9 +21,9 @@ class ISpendUITestCase: XCTestCase {
     }
 
     /// Starts with an empty store.
-    func launch(region: String = "en_US") {
+    func launch(region: String = "en_US", adding arguments: [String] = []) {
         self.region = region
-        start(Self.freshStore)
+        start(Self.freshStore + arguments)
     }
 
     /// Ends the app at once and starts it again on the same store, so only

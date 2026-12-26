@@ -145,6 +145,16 @@ struct AllOrNothingTests {
         #expect(try context.fetchCount(FetchDescriptor<ExpenseModel>()) == 2)
     }
 
+    @Test("Importing two similar purchases brings back the one that is missing", arguments: ["morning", "afternoon"])
+    func importSimilar(storedNote: String) throws {
+        let date = Date()
+        let coffees = ["morning", "afternoon"].map { ExpenseModel(name: "Coffee", amount: 4.5, note: $0, date: date) }
+        let context = try store(ExpenseModel(name: "Coffee", amount: 4.5, note: storedNote, date: date))
+        let count = try DataStore.importExpenses(coffees, replacing: false, in: context)
+        #expect(count == (1, 1))
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.note).sorted() == ["afternoon", "morning"])
+    }
+
     @Test("Done keeps a change that arrived while the editor was open")
     func saveKeepsOtherChanges() throws {
         let expense = ExpenseModel(name: "Coffee", amount: 4.5)

@@ -64,6 +64,14 @@ final class ExpenseModel {
         self.discretionaryValue = discretionaryValue
     }
 
+    /// Whether this is the same record, or the same purchase with the same details.
+    func isCopy(of other: ExpenseModel) -> Bool {
+        id == other.id || (
+            isSamePurchase(as: other) && note == other.note && category == other.category
+                && typeMap == other.typeMap && discretionaryValue == other.discretionaryValue
+        )
+    }
+
     /// Whether this is the same purchase: name, amount and day all match.
     func isSamePurchase(as other: ExpenseModel) -> Bool {
         name == other.name && amount == other.amount && Calendar.current.isDate(date, inSameDayAs: other.date)

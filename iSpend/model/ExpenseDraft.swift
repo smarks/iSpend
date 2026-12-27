@@ -19,6 +19,8 @@ struct ExpenseDraft: Equatable {
 
     /// Levels 1 to 3 are necessary and 4 to 7 discretionary.
     static let priorities = 1...7
+    static let indulgent = 6
+    static let dontDoIt = 7
 
     init(_ expense: ExpenseModel) {
         name = expense.name
@@ -43,6 +45,17 @@ struct ExpenseDraft: Equatable {
         priority = level
         isPriorityChosen = true
         type = level > 3 ? DISCRETIONARY : NECESSARY
+    }
+
+    /// The question to ask before saving, when a priority that calls for one was
+    /// picked since `original`. One the expense already had is not asked about again.
+    func questionBeforeSaving(original: ExpenseDraft) -> LocalizedStringResource? {
+        guard priority != original.priority else { return nil }
+        switch priority {
+        case Self.indulgent: return "Are you sure?"
+        case Self.dontDoIt: return "Are you really sure?"
+        default: return nil
+        }
     }
 
     /// Moves a number typed in the name, as in "Lunch 12.50", to the amount.

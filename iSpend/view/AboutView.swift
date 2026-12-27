@@ -51,7 +51,7 @@ enum AppInfo {
 struct AboutView: View {
     let version: String
     let buildNumber: String
-    let appIcon: String
+    let appIcon: UIImage?
 
     @Environment(\.dismiss) var dismiss
 
@@ -86,8 +86,8 @@ struct AboutView: View {
 
     private var appIconImage: some View {
         Group {
-            if let image = UIImage(named: appIcon) {
-                Image(uiImage: image)
+            if let appIcon {
+                Image(uiImage: appIcon)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 100, height: 100)

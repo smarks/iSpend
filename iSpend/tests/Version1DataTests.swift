@@ -136,14 +136,14 @@ final class Version1DataTests {
         #expect(try storedExpenses().map(\.name) == ["Rent", "Cinema"])
         #expect(try budget(NECESSARY) == 77)
         #expect(try budget(DISCRETIONARY) == 150.75)
-        #expect(try reflections().count == 4)
+        #expect(try reflections().count == 13)
     }
 
     @Test("A new install gets the usual starting data")
     func newInstall() throws {
         try start()
         #expect(try storedExpenses().isEmpty)
-        #expect(try reflections().count == 3)
+        #expect(try reflections().count == 12)
         #expect(try budget(NECESSARY) == 0)
     }
 

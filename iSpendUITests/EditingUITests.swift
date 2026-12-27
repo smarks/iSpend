@@ -41,6 +41,44 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertFalse(row(containing: "ZZZ").exists)
     }
 
+    func testIndulgentAsksBeforeSaving() {
+        checkQuestion("Are you sure?", for: "Indulgent")
+    }
+
+    func testDontDoItAsksBeforeSaving() {
+        checkQuestion("Are you really sure?", for: "Don't Do It")
+    }
+
+    /// Picks `priority` for a new expense: Done asks, Keep Editing loses nothing,
+    /// Save stores it, and editing it later does not ask again.
+    private func checkQuestion(_ question: String, for priority: String) {
+        launch()
+        fillNewExpense(named: "Boat", amount: "900")
+        app.buttons[priority].tap()
+        let bar = app.navigationBars["Expense Editor"]
+        bar.buttons["Done"].tap()
+        let alert = app.alerts[question]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Done should ask \(question)")
+        alert.buttons["Keep Editing"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Name"].value as? String, "Boat")
+        XCTAssertTrue(app.buttons[priority].isSelected)
+
+        bar.buttons["Done"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Save"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+
+        expenseRow(named: "Boat").tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[priority].isSelected)
+        name.tap()
+        name.typeText("s")
+        bar.buttons["Done"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "It was asked about when it was picked")
+    }
+
     func testDeletedExpenseStaysDeleted() {
         launch()
         addExpense(named: "Coffee", amount: "4.50")

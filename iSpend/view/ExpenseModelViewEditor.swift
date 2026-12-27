@@ -25,6 +25,7 @@ struct ExpenseModelViewEditor: View {
     @State private var hasSaved = false
     @State private var saveProblem = ""
     @State private var isShowingSaveProblem = false
+    @State private var isAskingBeforeSaving = false
     @State private var draft: ExpenseDraft
     @State private var original: ExpenseDraft
 
@@ -144,15 +145,15 @@ struct ExpenseModelViewEditor: View {
         }
     }
 
-    private var priorityLabel: LocalizedStringKey {
-        switch draft.priority {
+    private func priorityLabel(_ level: Int) -> LocalizedStringKey {
+        switch level {
         case 1: return "Essential"
         case 2: return "Important"
         case 3: return "Necessary"
         case 4: return "Could Skip"
         case 5: return "Discretionary"
-        case 6: return "Indulgent"
-        case 7: return "Don't Do It"
+        case ExpenseDraft.indulgent: return "Indulgent"
+        case ExpenseDraft.dontDoIt: return "Don't Do It"
         default: return "–"
         }
     }
@@ -196,7 +197,7 @@ struct ExpenseModelViewEditor: View {
                     HStack {
                         Text("Priority:")
                         Spacer()
-                        Text(priorityLabel)
+                        Text(priorityLabel(draft.priority))
                             .fontWeight(.semibold)
                             .foregroundColor(typeColor)
                             .contentTransition(.numericText())
@@ -221,6 +222,8 @@ struct ExpenseModelViewEditor: View {
                                     }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(Text(priorityLabel(level)))
+                            .accessibilityAddTraits(draft.priority == level ? .isSelected : [])
                             .frame(maxWidth: .infinity)
                         }
                     }
@@ -255,7 +258,7 @@ struct ExpenseModelViewEditor: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
-                        saveActivity()
+                        if questionBeforeSaving == nil { saveActivity() } else { isAskingBeforeSaving = true }
                     }
                     .disabled(!draft.canSave || hasSaved)
                 }
@@ -270,6 +273,14 @@ struct ExpenseModelViewEditor: View {
         } message: {
             Text(saveProblem)
         }
+        .alert(Text(questionBeforeSaving ?? ""), isPresented: $isAskingBeforeSaving) {
+            Button("Save") { saveActivity() }
+            Button("Keep Editing", role: .cancel) {}
+        }
+    }
+
+    private var questionBeforeSaving: LocalizedStringResource? {
+        draft.questionBeforeSaving(original: original)
     }
 
     /// Closes the editor only once the expense is stored.

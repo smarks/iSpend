@@ -94,7 +94,7 @@ enum DataStore {
 
     /// Stored in the language the app is in when they are added. From then on
     /// they are the person's own text and stay as they are.
-    private static let defaultItems: [Int: [String]] = [
+    static let defaultItems: [Int: [String]] = [
         CATEGORY: [
             String(localized: "Food"),
             String(localized: "Transport"),
@@ -106,7 +106,16 @@ enum DataStore {
         MEDIATION: [
             firstReflection,
             String(localized: "Will this bring lasting value?"),
-            String(localized: "Is this aligned with your goals?")
+            String(localized: "Is this aligned with your goals?"),
+            String(localized: "What are you feeling right now?"),
+            String(localized: "Is this a need or a want?"),
+            String(localized: "Would you still want this in a week?"),
+            String(localized: "How will you feel about this tomorrow?"),
+            String(localized: "Do you already have something like this?"),
+            String(localized: "What else could you do with this money?"),
+            String(localized: "What would happen if you went without it?"),
+            String(localized: "Would you buy it at full price?"),
+            String(localized: "How many hours of work does this cost?")
         ]
     ]
 

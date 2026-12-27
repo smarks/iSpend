@@ -59,7 +59,7 @@ struct ResetTests {
 
         let items = try context.fetch(FetchDescriptor<EditableListItem>())
         #expect(items.filter { $0.type == CATEGORY }.count == 6)
-        #expect(items.filter { $0.type == MEDIATION }.count == 3)
+        #expect(items.filter { $0.type == MEDIATION }.count == 12)
         #expect(!items.contains { $0.text == "Pets" || $0.text == "Why?" })
     }
 
@@ -71,7 +71,7 @@ struct ResetTests {
         try DataStore.resetExpenses(in: context)
         #expect(try context.fetchCount(FetchDescriptor<ExpenseModel>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2)
-        #expect(try context.fetchCount(FetchDescriptor<EditableListItem>()) == 9)
+        #expect(try context.fetchCount(FetchDescriptor<EditableListItem>()) == 18)
     }
 }
 
@@ -249,6 +249,26 @@ struct ExpenseDraftTests {
         #expect(draft.type == (level <= 3 ? NECESSARY : DISCRETIONARY))
     }
 
+    @Test("Picking Indulgent or Don't Do It is asked about before saving", arguments: ExpenseDraft.priorities)
+    func questionBeforeSaving(level: Int) {
+        let original = ExpenseDraft(ExpenseModel(name: "Coffee", amount: 4.5))
+        var draft = original
+        draft.setPriority(level)
+        let questions: [Int: LocalizedStringResource] = [6: "Are you sure?", 7: "Are you really sure?"]
+        #expect(draft.questionBeforeSaving(original: original)?.key == questions[level]?.key)
+    }
+
+    @Test("A priority the expense already had is not asked about again", arguments: [6, 7])
+    func noQuestionForAStoredPriority(level: Int) {
+        let expense = ExpenseModel(name: "Coffee", type: DISCRETIONARY, amount: 4.5, discretionaryValue: Double(level))
+        let original = ExpenseDraft(expense)
+        var draft = original
+        draft.name = "Tea"
+        #expect(draft.questionBeforeSaving(original: original) == nil)
+        draft.setPriority(level == 6 ? 7 : 6)
+        #expect(draft.questionBeforeSaving(original: original) != nil, "Picking the other one asks")
+    }
+
     @Test("Picking the level already shown stores it with its group", arguments: [
         (DISCRETIONARY, 2.0, 2, NECESSARY), (NECESSARY, 0, 2, NECESSARY), (DISCRETIONARY, 0, 5, DISCRETIONARY)
     ])
@@ -267,6 +287,16 @@ struct ExpenseDraftTests {
     func startingPriority(stored: Double) {
         #expect(ExpenseDraft(ExpenseModel(type: NECESSARY, discretionaryValue: stored)).priority == 2)
         #expect(ExpenseDraft(ExpenseModel(type: DISCRETIONARY, discretionaryValue: stored)).priority == 5)
+    }
+}
+
+@Suite("About")
+struct AboutTests {
+    /// Runs on the Mac too, where the icon is another kind of file.
+    @Test("The app's icon loads")
+    func iconLoads() throws {
+        let icon = try #require(AppIconProvider.appIcon())
+        #expect(icon.size.width >= 60)
     }
 }
 

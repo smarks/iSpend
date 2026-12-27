@@ -169,10 +169,10 @@ enum DataStore {
         }
     }
 
-    /// Adds `expenses`, either in place of the stored ones or beside them
-    /// without the ones already stored. Returns how many of each there were.
+    /// Adds what was read from a file, either in place of the stored expenses or
+    /// beside them, without those already stored. Returns how many of each.
     static func importExpenses(
-        _ expenses: [ExpenseModel],
+        _ file: ExpenseCSV.Import,
         replacing: Bool,
         in context: ModelContext
     ) throws -> (inserted: Int, skipped: Int) {
@@ -180,29 +180,64 @@ enum DataStore {
         try allOrNothing(in: context) {
             if replacing {
                 try deleteAll(ExpenseModel.self, in: context)
-                expenses.forEach { context.insert($0) }
-                inserted = expenses.count
+                file.expenses.forEach { context.insert($0) }
+                inserted = file.expenses.count
             } else {
-                inserted = try insertMissing(expenses, in: context)
+                inserted = try insertMissing(file.expenses, matchedOnlyByID: file.idsFromFile, in: context)
             }
         }
-        return (inserted, expenses.count - inserted)
+        return (inserted, file.expenses.count - inserted)
     }
 
     /// Adds the expenses that are not stored yet and returns how many that was.
     /// Each stored expense stands for one of them, so of two equal purchases
     /// one is still added when only one is stored. The caller saves.
-    static func insertMissing(_ expenses: [ExpenseModel], in context: ModelContext) throws -> Int {
+    ///
+    /// - Parameter matchedOnlyByID: Ids that identify their expense for certain,
+    ///   so that an equal purchase with another id is a second purchase, unless
+    ///   that one came from a file without ids.
+    static func insertMissing(
+        _ expenses: [ExpenseModel],
+        matchedOnlyByID: Set<UUID> = [],
+        in context: ModelContext
+    ) throws -> Int {
         var unmatched = try context.fetch(FetchDescriptor<ExpenseModel>())
         var missing = expenses
-        // Exact copies first, so that a similar purchase cannot take their place.
-        for isMatch in [ExpenseModel.isCopy(of:), ExpenseModel.isSamePurchase(as:)] {
+
+        func pair<Key: Hashable>(
+            by key: (ExpenseModel) -> Key,
+            stored isCandidate: (ExpenseModel) -> Bool = { _ in true },
+            new isNew: (ExpenseModel) -> Bool = { _ in true }
+        ) {
+            var positions: [Key: [Int]] = [:]
+            for (position, stored) in unmatched.enumerated().reversed() where isCandidate(stored) {
+                positions[key(stored), default: []].append(position)
+            }
+            var matched: Set<Int> = []
             missing.removeAll { expense in
-                guard let match = unmatched.firstIndex(where: { isMatch($0)(expense) }) else { return false }
-                unmatched.remove(at: match)
+                guard isNew(expense), let position = positions[key(expense)]?.popLast() else { return false }
+                matched.insert(position)
                 return true
             }
+            unmatched = unmatched.enumerated().filter { !matched.contains($0.offset) }.map(\.element)
         }
+
+        // Expenses from before ids were stored share one, which identifies none.
+        let shared = Set(Dictionary(grouping: unmatched, by: \.id).filter { $0.value.count > 1 }.keys)
+        let certain = matchedOnlyByID.subtracting(shared)
+        func isUncertain(_ expense: ExpenseModel) -> Bool { !certain.contains(expense.id) }
+        // Files without ids had no times either. What came from one is at
+        // midnight with a new id, so there the id says nothing.
+        func isFromOldFile(_ expense: ExpenseModel) -> Bool {
+            expense.date == Calendar.current.startOfDay(for: expense.date)
+        }
+
+        pair(by: \.id, stored: { !shared.contains($0.id) }, new: { !shared.contains($0.id) })
+        // Exact copies first, so that a similar purchase cannot take their place.
+        pair(by: \.details, new: isUncertain)
+        pair(by: \.details, stored: isFromOldFile, new: { !isFromOldFile($0) })
+        pair(by: \.details, new: isFromOldFile)
+        pair(by: \.purchase, new: isUncertain)
         missing.forEach { context.insert($0) }
         return missing.count
     }

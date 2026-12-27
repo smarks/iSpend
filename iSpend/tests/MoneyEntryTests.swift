@@ -101,7 +101,8 @@ struct MoneyEntryTests {
             #expect(Message.text(forKey: problem.rawValue, ["", ""]) != problem.rawValue)
         }
         for message in Message.allCases {
-            let text = message == .daysOutOfRange ? message.text(1, 2) : message.text("why")
+            // Without arguments: only that the message is in the catalog.
+            let text = Bundle.main.localizedString(forKey: message.rawValue, value: nil, table: "Messages")
             #expect(text != message.rawValue)
         }
     }

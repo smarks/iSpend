@@ -417,6 +417,16 @@ struct SeparateNumbersAndLettersTests {
 
 // MARK: - CSV Generation
 
+private func generateCSV(from expenses: [ExpenseModel]) -> String {
+    ExpenseCSV.text(for: expenses)
+}
+
+/// What a text gives, counting a text that is not a CSV file as empty.
+private func parseCSV(_ text: String) -> (expenses: [ExpenseModel], failedRows: Int) {
+    guard let result = try? ExpenseCSV.read(text) else { return ([], 0) }
+    return (result.expenses, result.failures.count)
+}
+
 @Suite("generateCSV")
 struct CSVGenerationTests {
 
@@ -425,13 +435,13 @@ struct CSVGenerationTests {
         let csv = generateCSV(from: [])
         let lines = csv.components(separatedBy: "\n").filter { !$0.isEmpty }
         #expect(lines.count == 1)
-        #expect(lines[0] == "date,name,expenseType,amount,note,category,discretionaryValue")
+        #expect(lines[0] == "date,name,expenseType,amount,note,category,discretionaryValue,id")
     }
 
-    @Test("Header contains all seven expected columns")
+    @Test("Header contains all eight expected columns")
     func headerColumns() {
         let header = generateCSV(from: []).components(separatedBy: "\n")[0]
-        let expected = ["date", "name", "expenseType", "amount", "note", "category", "discretionaryValue"]
+        let expected = ["date", "name", "expenseType", "amount", "note", "category", "discretionaryValue", "id"]
         for column in expected {
             #expect(header.contains(column), "Header missing column: \(column)")
         }
@@ -853,11 +863,11 @@ struct CSVParsingTests {
         #expect(expenses.first?.expenseType == .discretionary)
     }
 
-    @Test("Unknown expenseType string defaults to .necessary")
-    func unknownTypeDefaultsToNecessary() {
+    @Test("A row with an unknown type is refused, not guessed")
+    func unknownType() {
         let csv = singleRowCSV(dateStr: csvDateString(year: 2026, month: 3, day: 15), type: "BogusType")
-        let (expenses, _) = parseCSV(csv)
-        #expect(expenses.first?.expenseType == .necessary)
+        let (expenses, failedRows) = parseCSV(csv)
+        #expect(expenses.isEmpty && failedRows == 1)
     }
 
     @Test("Empty category string is stored as 'None'")
@@ -1095,14 +1105,9 @@ struct ExportToFileTests {
         #expect(lines.count == 4) // 1 header + 3 data rows
     }
 
-    @Test("Exported file uses the .csv extension")
-    func fileExtension() {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ispend-\(formatter.string(from: Date())).csv")
-        #expect(url.pathExtension == "csv")
-        #expect(url.lastPathComponent.hasPrefix("ispend-"))
+    @Test("Exported file is named after the day")
+    func fileName() {
+        #expect(DataManagementView.exportName(on: makeDate(2026, 3, 4)) == "ispend-2026-03-04.csv")
     }
 
     @Test("File exported from generateCSV is UTF-8 encoded and readable as String")

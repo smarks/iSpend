@@ -7,6 +7,23 @@ import SwiftUI
 
 /// Messages the code picks at run time. Their wording is in Messages.xcstrings.
 enum Message: String, CaseIterable {
+    case copied
+    case exportFailed
+    case clipboardEmpty
+    case fileNoAccess
+    case fileUnreadable
+    case fileImportFailed
+    case csvNoExpenses
+    case importedCount
+    case importSkipped
+    case csvAssumedDate
+    case csvEncoding
+    case csvFailedRow
+    case csvFailedRows
+    case csvMerge
+    case csvMoreRows
+    case csvNoReplace
+    case csvReplace
     case daysOutOfRange
     case importFailed
     case resetFailed

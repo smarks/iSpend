@@ -1,6 +1,226 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "clipboardEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text found on the clipboard."
+          }
+        }
+      }
+    },
+    "copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard now holds all your expenses. Other apps can read it, and so can your other devices if they share a clipboard."
+          }
+        }
+      }
+    },
+    "csvAmount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the amount is not a number of dollars, or is too large"
+          }
+        }
+      }
+    },
+    "csvAssumedDate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates such as %@ are read as %@. Do not import them if that is wrong."
+          }
+        }
+      }
+    },
+    "csvDate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the date cannot be read"
+          }
+        }
+      }
+    },
+    "csvEncoding": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not text that iSpend can read. Save it as CSV in UTF-8 and try again."
+          }
+        }
+      }
+    },
+    "csvFailedRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row %lld: %@"
+          }
+        }
+      }
+    },
+    "csvFailedRows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows that cannot be read: %lld"
+          }
+        }
+      }
+    },
+    "csvFields": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it does not have one field for each column"
+          }
+        }
+      }
+    },
+    "csvID": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the id is damaged"
+          }
+        }
+      }
+    },
+    "csvMerge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge adds the expenses that are not here yet and changes nothing else."
+          }
+        }
+      }
+    },
+    "csvMoreRows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not listed here: %lld"
+          }
+        }
+      }
+    },
+    "csvName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the name is empty"
+          }
+        }
+      }
+    },
+    "csvNoColumns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first line must name the columns, with at least date, name, expenseType and amount."
+          }
+        }
+      }
+    },
+    "csvNoExpenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No expense data found."
+          }
+        }
+      }
+    },
+    "csvNoReplace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace is available only when every row can be read, so that nothing is lost."
+          }
+        }
+      }
+    },
+    "csvOpenQuote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text ends inside a quoted field, so part of it is missing."
+          }
+        }
+      }
+    },
+    "csvPriority": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the priority is not from 1 to 7"
+          }
+        }
+      }
+    },
+    "csvReplace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace deletes all current expenses first."
+          }
+        }
+      }
+    },
+    "csvType": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the type is not Necessary or Discretionary"
+          }
+        }
+      }
+    },
     "daysOutOfRange": {
       "extractionState": "manual",
       "localizations": {
@@ -12,6 +232,50 @@
         }
       }
     },
+    "exportFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed: %@"
+          }
+        }
+      }
+    },
+    "fileImportFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File import failed: %@"
+          }
+        }
+      }
+    },
+    "fileNoAccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not access the selected file."
+          }
+        }
+      }
+    },
+    "fileUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the file: %@"
+          }
+        }
+      }
+    },
     "importFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -19,6 +283,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The import failed, and nothing was changed: %@"
+          }
+        }
+      }
+    },
+    "importSkipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already here: %lld"
+          }
+        }
+      }
+    },
+    "importedCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expenses added: %lld"
           }
         }
       }

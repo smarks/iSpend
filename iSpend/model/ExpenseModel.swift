@@ -64,16 +64,32 @@ final class ExpenseModel {
         self.discretionaryValue = discretionaryValue
     }
 
-    /// Whether this is the same record, or the same purchase with the same details.
-    func isCopy(of other: ExpenseModel) -> Bool {
-        id == other.id || (
-            isSamePurchase(as: other) && note == other.note && category == other.category
-                && typeMap == other.typeMap && discretionaryValue == other.discretionaryValue
-        )
+    /// What makes two expenses the same purchase: name, amount and day.
+    struct Purchase: Hashable {
+        let name: String
+        /// In cents, so that a stored fraction of one does not count.
+        let cents: Double
+        let day: Date
     }
 
-    /// Whether this is the same purchase: name, amount and day all match.
+    /// Everything there is to see about an expense.
+    struct Details: Hashable {
+        let purchase: Purchase
+        let note: String
+        let category: String
+        let type: Int
+        let priority: Double
+    }
+
+    var purchase: Purchase {
+        Purchase(name: name, cents: (amount * 100).rounded(), day: Calendar.current.startOfDay(for: date))
+    }
+
+    var details: Details {
+        Details(purchase: purchase, note: note, category: category, type: typeMap, priority: discretionaryValue)
+    }
+
     func isSamePurchase(as other: ExpenseModel) -> Bool {
-        name == other.name && amount == other.amount && Calendar.current.isDate(date, inSameDayAs: other.date)
+        purchase == other.purchase
     }
 }

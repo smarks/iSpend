@@ -49,7 +49,7 @@ struct ExpenseModelView: View {
                 .fontWeight(.regular).font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(expenseModel.category)
+            Text(expenseModel.categoryLabel)
                 .fontWeight(.regular).font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

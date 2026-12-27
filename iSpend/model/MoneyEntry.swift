@@ -109,8 +109,7 @@ struct MoneyEntry: Equatable {
         // A symbol or a minus sign counts only at either end: "12$50" is not
         // a number.
         let isNegative = strip(minusSigns, from: &typed)
-        let symbols = [currencyFormatter(for: locale).currencySymbol ?? currencySign, currencyCode, currencySign]
-        for symbol in symbols where strip([symbol], from: &typed) { break }
+        for symbol in currencySymbols(for: locale) where strip([symbol], from: &typed) { break }
         let isNegativeInside = strip(minusSigns, from: &typed)
 
         // Split at the decimal separator. A point also works as one wherever
@@ -132,6 +131,11 @@ struct MoneyEntry: Equatable {
             return .failure(.tooLarge)
         }
         return .success(amount)
+    }
+
+    /// How dollars can be marked beside a number, the longest way first.
+    static func currencySymbols(for locale: Locale) -> [String] {
+        [currencyFormatter(for: locale).currencySymbol ?? currencySign, currencyCode, currencySign]
     }
 
     private static let minusSigns = ["-", "\u{2212}"]

@@ -46,7 +46,7 @@ struct OverviewView: View {
                         .fontWeight(.bold)
                         .contentTransition(.numericText())
                         .animation(.easeInOut(duration: 0.2), value: grandTotal)
-                    Text("\(totalCount) expense\(totalCount == 1 ? "" : "s")")
+                    Text("\(totalCount) expenses")
                         .font(.caption)
                         .contentTransition(.numericText())
                         .animation(.easeInOut(duration: 0.2), value: totalCount)

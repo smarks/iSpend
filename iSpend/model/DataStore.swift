@@ -89,12 +89,24 @@ enum DataStore {
 
     // MARK: - Starting data
 
+    /// Also what the editor shows when there are no reflections.
+    static let firstReflection = String(localized: "Take a moment to reflect on this purchase.")
+
+    /// Stored in the language the app is in when they are added. From then on
+    /// they are the person's own text and stay as they are.
     private static let defaultItems: [Int: [String]] = [
-        CATEGORY: ["Food", "Transport", "Shopping", "Entertainment", "Bills", "Other"],
+        CATEGORY: [
+            String(localized: "Food"),
+            String(localized: "Transport"),
+            String(localized: "Shopping"),
+            String(localized: "Entertainment"),
+            String(localized: "Bills"),
+            String(localized: "Other")
+        ],
         MEDIATION: [
-            "Take a moment to reflect on this purchase.",
-            "Will this bring lasting value?",
-            "Is this aligned with your goals?"
+            firstReflection,
+            String(localized: "Will this bring lasting value?"),
+            String(localized: "Is this aligned with your goals?")
         ]
     ]
 

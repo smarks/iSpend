@@ -79,7 +79,7 @@ struct AboutView: View {
     }
 
     private var appTitle: some View {
-        Text("iSpend")
+        Text(verbatim: "iSpend")
             .bold()
             .font(.system(size: 18))
     }
@@ -119,7 +119,7 @@ struct AboutView: View {
         VStack {
             Text("Designed & Programmed by:")
                 .font(.system(size: 12))
-            Text("Spencer Marks ⌭ Origami Software")
+            Text(verbatim: "Spencer Marks ⌭ Origami Software")
                 .font(.system(size: 12))
         }
     }

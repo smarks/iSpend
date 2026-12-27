@@ -87,13 +87,13 @@ struct ReportsView: View {
                                 Circle()
                                     .fill(item.color)
                                     .frame(width: 10, height: 10)
-                                Text(item.category)
+                                Text(ExpenseModel.label(forCategory: item.category))
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(item.total, format: .localCurrency)
                                         .fontWeight(.medium)
                                     if grandTotal > 0 {
-                                        Text("\(Int((item.total / grandTotal * 100).rounded()))%")
+                                        Text(item.total / grandTotal, format: .percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }

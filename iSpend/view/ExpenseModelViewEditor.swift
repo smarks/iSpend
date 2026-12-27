@@ -30,13 +30,16 @@ struct ExpenseModelViewEditor: View {
 
     @State private var messageToReflectOn: String = ""
 
+    /// The picker's choice for typing a new category, which is never stored.
+    private static let newCategoryID = "__new__"
+
     /// Flat list of every picker option with guaranteed-unique ids.
-    /// "None" and "New Category…" are hardcoded; saved categories fill the middle.
+    /// "None" comes first and "New Category…" last; saved categories fill the middle.
     private var allCategoryOptions: [(id: String, label: String)] {
-        let reserved: Set<String> = ["None", "__new__"]
+        let reserved: Set<String> = [NO_CATEGORY, Self.newCategoryID]
         // Deduplicate and exclude reserved ids so nothing collides.
         var seen = reserved
-        var opts: [(id: String, label: String)] = [("None", "None")]
+        var opts: [(id: String, label: String)] = [(NO_CATEGORY, ExpenseModel.label(forCategory: NO_CATEGORY))]
         for name in categories.map(\.text) {
             guard !name.isEmpty, !seen.contains(name) else { continue }
             seen.insert(name)
@@ -47,7 +50,7 @@ struct ExpenseModelViewEditor: View {
         if !seen.contains(current) {
             opts.append((current, current))
         }
-        opts.append(("__new__", "New Category…"))
+        opts.append((Self.newCategoryID, String(localized: "New Category…")))
         return opts
     }
 
@@ -60,7 +63,7 @@ struct ExpenseModelViewEditor: View {
             }
             .pickerStyle(MenuPickerStyle())
             .onChange(of: selectedCategory) { _, newValue in
-                if newValue == "__new__" {
+                if newValue == Self.newCategoryID {
                     isAddingNewCategory = true
                     newCategoryText = ""
                 } else {
@@ -83,8 +86,11 @@ struct ExpenseModelViewEditor: View {
     private func finaliseNewCategory() {
         let trimmed = newCategoryText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if ExpenseModel.isNoCategory(trimmed) {
+            draft.category = NO_CATEGORY
+            selectedCategory = NO_CATEGORY
         // Re-use existing category if one matches (case-insensitive) to avoid duplicates.
-        if let existing = categories.first(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+        } else if let existing = categories.first(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) {
             draft.category = existing.text
             selectedCategory = existing.text
         } else {
@@ -138,7 +144,7 @@ struct ExpenseModelViewEditor: View {
         }
     }
 
-    private var priorityLabel: String {
+    private var priorityLabel: LocalizedStringKey {
         switch draft.priority {
         case 1: return "Essential"
         case 2: return "Important"
@@ -194,7 +200,7 @@ struct ExpenseModelViewEditor: View {
                             .fontWeight(.semibold)
                             .foregroundColor(typeColor)
                             .contentTransition(.numericText())
-                            .animation(.easeInOut(duration: 0.15), value: priorityLabel)
+                            .animation(.easeInOut(duration: 0.15), value: draft.priority)
                     }
 
                     HStack(spacing: 0) {
@@ -241,7 +247,7 @@ struct ExpenseModelViewEditor: View {
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 if messageToReflectOn.isEmpty {
-                    messageToReflectOn = mediations.randomElement()?.text ?? "Take a moment to reflect on this purchase."
+                    messageToReflectOn = mediations.randomElement()?.text ?? DataStore.firstReflection
                 }
             }
             .navigationTitle("Expense Editor")

@@ -12,7 +12,6 @@ import SwiftUI
 struct SummaryView: View {
     @Environment(\.modelContext) private var modelContext
     let expenses: [ExpenseModel]
-    let label: String
     @Bindable var budget: BudgetModel
     @State private var isEditingBudget = false
 
@@ -45,7 +44,7 @@ struct SummaryView: View {
                     .fontWeight(.medium)
                 Picker("", selection: $budget.periodMap) {
                     ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
-                        Text(period.rawValue).tag(period.intValue)
+                        Text(period.label).tag(period.intValue)
                     }
                 }
                 .pickerStyle(.menu)
@@ -80,7 +79,7 @@ struct SummaryView: View {
         .onChange(of: budget.periodMap) { modelContext.saveNow() }
     }
 
-    private func statColumn(label: String, value: Double, color: Color) -> some View {
+    private func statColumn(label: LocalizedStringKey, value: Double, color: Color) -> some View {
         VStack(alignment: .center, spacing: 2) {
             Text(value, format: .localCurrency)
                 .font(.body)

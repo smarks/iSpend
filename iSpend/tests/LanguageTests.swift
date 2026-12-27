@@ -1,0 +1,131 @@
+//
+//  LanguageTests.swift
+//  iSpendTests
+//
+
+import Foundation
+import Testing
+@testable import iSpend
+
+private let translations = ["fr", "es"]
+private let catalogs = ["Localizable", "Messages"]
+
+/// A string catalog as it is in the repo. The unit tests carry a copy. Xcode
+/// adds each new text to it, still without translations, when it builds.
+private struct Catalog: Decodable {
+    struct Entry: Decodable {
+        let shouldTranslate: Bool?
+        let localizations: [String: Localization]?
+    }
+
+    struct Localization: Decodable {
+        let stringUnit: Unit?
+        let variations: Variations?
+
+        /// The text, or each of its forms where it depends on a count.
+        var texts: [String] {
+            (stringUnit.map { [$0] } ?? variations?.plural.values.compactMap(\.stringUnit) ?? [])
+                .filter { $0.state == "translated" }.map(\.value)
+        }
+    }
+
+    struct Variations: Decodable {
+        let plural: [String: Localization]
+    }
+
+    struct Unit: Decodable {
+        let state: String
+        let value: String
+    }
+
+    let strings: [String: Entry]
+
+    static func named(_ name: String) throws -> Catalog {
+        let bundle = Bundle(for: BundleMarker.self)
+        let url = try #require(bundle.url(forResource: name, withExtension: "xcstrings"))
+        return try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
+    }
+}
+
+private final class BundleMarker {}
+
+@Suite("French and Spanish")
+struct LanguageTests {
+    @Test("Every text is translated and fills in the same values", arguments: translations, catalogs)
+    func everyTextIsTranslated(language: String, name: String) throws {
+        let entries = try Catalog.named(name).strings.filter { $0.value.shouldTranslate != false }
+        #expect(!entries.isEmpty)
+        for (key, entry) in entries {
+            let translated = entry.localizations?[language]?.texts ?? []
+            #expect(!translated.isEmpty && translated.allSatisfy { !$0.isEmpty }, "\(language): \(key)")
+            let english = entry.localizations?["en"]?.texts.first ?? key
+            for text in translated {
+                #expect(placeholders(in: text) == placeholders(in: english), "\(language): \(key)")
+            }
+        }
+    }
+
+    @Test("Counts use the right form of the word", arguments: [
+        ("en", 1, "1 expense"), ("en", 2, "2 expenses"), ("en", 0, "0 expenses"),
+        ("fr", 1, "1 dépense"), ("fr", 2, "2 dépenses"), ("fr", 0, "0 dépense"),
+        ("es", 1, "1 gasto"), ("es", 2, "2 gastos"), ("es", 0, "0 gastos")
+    ])
+    func plurals(language: String, count: Int, expected: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let format = try #require(Bundle(path: path)).localizedString(forKey: "%lld expenses", value: nil, table: nil)
+        #expect(String(format: format, locale: Locale(identifier: language), count) == expected)
+    }
+
+    @Test("Having no category is stored the same in every language, and is not a category")
+    func noCategory() {
+        #expect(NO_CATEGORY == "None")
+        #expect(ExpenseModel(category: "Food").categoryLabel == "Food")
+        #expect(ExpenseCSV.text(for: [ExpenseModel(name: "Tea", amount: 2)]).contains("\"None\""))
+        #expect(ExpenseModel.isNoCategory("none") && !ExpenseModel.isNoCategory("Food"))
+        #expect(ExpenseModel.isNoCategory(ExpenseModel().categoryLabel))
+    }
+
+    @Test("An imported category that means having none becomes none", arguments: ["", "None", "none"])
+    func importedNoCategory(category: String) throws {
+        let file = try ExpenseCSV.read("date,name,expenseType,amount,category\n2026-03-04,Tea,Necessary,5,\(category)")
+        #expect(file.expenses.map(\.category) == [NO_CATEGORY])
+    }
+
+    private func placeholders(in text: String) -> [String] {
+        text.matches(of: /%(?:lld|@)/).map { String($0.output) }
+    }
+}
+
+@Suite("An amount typed in the name")
+struct AmountInNameTests {
+    @Test("Is read as the region writes it", arguments: [
+        ("Lunch 12.50", "en_US", "Lunch", 12.5),
+        ("TV 1,250.99", "en_US", "TV", 1250.99),
+        ("Lunch $12.50", "en_US", "Lunch", 12.5),
+        ("Déjeuner 12,50", "fr_FR", "Déjeuner", 12.5),
+        ("Déjeuner 12.50", "fr_FR", "Déjeuner", 12.5),
+        ("Déjeuner 12,50 $US", "fr_FR", "Déjeuner", 12.5),
+        ("Café 4,50", "es_ES", "Café", 4.5),
+        ("Tele 1.250,99", "es_ES", "Tele", 1250.99),
+        ("Café 4.50", "es_MX", "Café", 4.5),
+        ("5$ café", "es_ES", "café", 5),
+        ("12.50 USD lunch", "en_US", "lunch", 12.5),
+        ("12.50 USDA steak", "en_US", "USDA steak", 12.5),
+        ("Beef 12 USDA prime", "en_US", "Beef USDA prime", 12)
+    ])
+    func isRead(text: String, region: String, name: String, amount: Double) {
+        let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: region))
+        #expect(result.letters == name)
+        #expect(result.number == amount)
+    }
+
+    @Test("Stays in the name when it could be read wrongly", arguments: [
+        ("Café 4.50", "es_ES"), ("Télé 1 250", "fr_FR"), ("Lunch 12,50", "en_US"), ("Tele 1 250,99", "es_ES"),
+        ("TV 1'250", "de_CH"), ("TV 1 250", "en_US"), ("Trip 12.5.26", "en_US")
+    ])
+    func isLeft(text: String, region: String) {
+        let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: region))
+        #expect(result.letters == text)
+        #expect(result.number == nil)
+    }
+}

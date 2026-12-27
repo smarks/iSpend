@@ -12,6 +12,7 @@ class ISpendUITestCase: XCTestCase {
 
     var app: XCUIApplication!
     private var region = "en_US"
+    private var language = "en"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -21,8 +22,9 @@ class ISpendUITestCase: XCTestCase {
     }
 
     /// Starts with an empty store.
-    func launch(region: String = "en_US", adding arguments: [String] = []) {
+    func launch(region: String = "en_US", language: String = "en", adding arguments: [String] = []) {
         self.region = region
+        self.language = language
         start(Self.freshStore + arguments)
     }
 
@@ -35,7 +37,7 @@ class ISpendUITestCase: XCTestCase {
 
     private func start(_ arguments: [String]) {
         app = XCUIApplication()
-        app.launchArguments = arguments + ["-AppleLocale", region, "-AppleLanguages", "(en)"]
+        app.launchArguments = arguments + ["-AppleLocale", region, "-AppleLanguages", "(\(language))"]
         app.launch()
     }
 
@@ -109,5 +111,16 @@ class ISpendUITestCase: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let current = typedText(of: field)
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+    }
+
+    /// Reads the clipboard in Data Management, up to the question of what to do with it.
+    func importFromClipboard(button label: String = "Import from Clipboard", merge: String = "Merge") {
+        let button = app.buttons[label]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        // iOS may ask before the app can read the clipboard.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
+        if !app.buttons[merge].waitForExistence(timeout: 3), allow.exists { allow.tap() }
+        XCTAssertTrue(app.buttons[merge].waitForExistence(timeout: 5))
     }
 }

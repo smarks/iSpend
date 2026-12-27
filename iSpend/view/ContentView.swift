@@ -94,7 +94,7 @@ struct ContentView: View {
         switch state.field {
         case .date:     return expenses.sorted { state.ascending ? $0.date < $1.date : $0.date > $1.date }
         case .name:     return expenses.sorted { state.ascending ? $0.name.localizedCompare($1.name) == .orderedAscending : $0.name.localizedCompare($1.name) == .orderedDescending }
-        case .category: return expenses.sorted { state.ascending ? $0.category.localizedCompare($1.category) == .orderedAscending : $0.category.localizedCompare($1.category) == .orderedDescending }
+        case .category: return expenses.sorted { state.ascending ? $0.categoryLabel.localizedCompare($1.categoryLabel) == .orderedAscending : $0.categoryLabel.localizedCompare($1.categoryLabel) == .orderedDescending }
         case .amount:   return expenses.sorted { state.ascending ? $0.amount < $1.amount : $0.amount > $1.amount }
         }
     }
@@ -113,7 +113,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Necessary Expenses", type: NECESSARY)) {
                     if let necessaryBudget {
-                        SummaryView(expenses: necessaryExpensesInPeriod, label: "Necessary", budget: necessaryBudget)
+                        SummaryView(expenses: necessaryExpensesInPeriod, budget: necessaryBudget)
                     }
                     Heading(sortState: $necessarySort)
                     if necessaryExpenses.isEmpty {
@@ -140,7 +140,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Discretionary Expenses", type: DISCRETIONARY)) {
                     if let discretionaryBudget {
-                        SummaryView(expenses: discretionaryExpensesInPeriod, label: "Discretionary", budget: discretionaryBudget)
+                        SummaryView(expenses: discretionaryExpensesInPeriod, budget: discretionaryBudget)
                     }
                     Heading(sortState: $discretionarySort)
                     if discretionaryExpenses.isEmpty {
@@ -206,7 +206,7 @@ struct ContentView: View {
         }
     }
 
-    private func sectionHeader(_ title: String, type: Int) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey, type: Int) -> some View {
         HStack {
             Text(title)
                 .font(.headline)
@@ -248,7 +248,7 @@ struct Heading: View {
         }
     }
 
-    private func columnHeader(_ title: String, field: SortField) -> some View {
+    private func columnHeader(_ title: LocalizedStringKey, field: SortField) -> some View {
         Button {
             if sortState.field == field {
                 sortState.ascending.toggle()
@@ -260,6 +260,8 @@ struct Heading: View {
                 Text(title)
                     .fontWeight(.semibold)
                     .font(.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if sortState.field == field {
                     Image(systemName: sortState.ascending ? "chevron.up" : "chevron.down")
                         .font(.caption2)

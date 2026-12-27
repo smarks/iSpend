@@ -15,6 +15,7 @@ struct EditableListManager: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.addStartingLists) private var addStartingLists
     @Query private var items: [EditableListItem]
 
     @State private var newItemText = ""
@@ -62,15 +63,18 @@ struct EditableListManager: View {
         let trimmed = newItemText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         // Prevent duplicates (case-insensitive), also of having no category.
-        guard !(itemType == CATEGORY && ExpenseModel.isNoCategory(trimmed)),
-              !items.contains(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) else {
+        guard !(itemType == CATEGORY && ExpenseModel.isNoCategory(trimmed)) else {
             newItemText = ""
             return
         }
-        let newItem = EditableListItem(text: trimmed, type: itemType)
-        modelContext.insert(newItem)
-        newItemText = ""
-        modelContext.saveNow()
+        addStartingLists()
+        do {
+            _ = try DataStore.addToList(trimmed, type: itemType, in: modelContext)
+            try modelContext.save()
+            newItemText = ""
+        } catch {
+            print("Could not add to the list: \(error)")
+        }
     }
 
     private func deleteItems(at offsets: IndexSet) {
@@ -107,6 +111,8 @@ struct EditableListRow: View {
     }
 
     private func saveChanges() {
+        // The item can be gone: deleted by another device, or merged away.
+        guard !item.isDeleted, item.modelContext != nil else { return }
         // A category cannot take the name for having none.
         if item.type == CATEGORY, ExpenseModel.isNoCategory(editedText.trimmingCharacters(in: .whitespacesAndNewlines)) {
             editedText = item.text

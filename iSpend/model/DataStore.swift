@@ -103,15 +103,36 @@ enum DataStore {
         MEDIATION: Reflections.builtIn.map(\.text)
     ]
 
-    /// Adds the default categories, reflections and budgets where there are none.
-    static func addMissingDefaults(in context: ModelContext) throws {
+    /// Adds the default categories and reflections where there are none.
+    static func addMissingLists(in context: ModelContext) throws {
         try allOrNothing(in: context) {
-            for type in [CATEGORY, MEDIATION] {
-                let existing = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type })
-                if try context.fetchCount(existing) == 0 { insertDefaultItems(of: type, in: context) }
-            }
-            try insertMissingBudgets(in: context)
+            for type in try emptyLists(in: context) { insertDefaultItems(of: type, in: context) }
         }
+    }
+
+    /// The stored text for a category or reflection that a person typed: that of
+    /// an equal one, or of a new one. The caller saves.
+    static func addToList(_ text: String, type: Int, in context: ModelContext) throws -> String {
+        let items = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+        if let existing = items.first(where: { $0.text.caseInsensitiveCompare(text) == .orderedSame }) {
+            return existing.text
+        }
+        context.insert(EditableListItem(text: text, type: type))
+        return text
+    }
+
+    static func isAnyListEmpty(in context: ModelContext) throws -> Bool {
+        try !emptyLists(in: context).isEmpty
+    }
+
+    private static func emptyLists(in context: ModelContext) throws -> [Int] {
+        try [CATEGORY, MEDIATION].filter { type in
+            try context.fetchCount(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type })) == 0
+        }
+    }
+
+    static func addMissingBudgets(in context: ModelContext) throws {
+        try allOrNothing(in: context) { try insertMissingBudgets(in: context) }
     }
 
     private static func insertDefaultItems(of type: Int, in context: ModelContext) {
@@ -127,6 +148,36 @@ enum DataStore {
                 context.insert(BudgetModel(type: type, amount: 0))
             }
         }
+    }
+
+    // MARK: - Duplicates
+
+    /// Leaves one of each budget, and one of each category and reflection with
+    /// the same text. Two devices that each added their own cause these.
+    ///
+    /// Which one stays depends only on the copies themselves, so that devices
+    /// that see the same values keep the same one. Call it only once iCloud has
+    /// delivered, since a copy with an old value can be the wrong one. Nothing marks which of two
+    /// budgets that were both set is newer, so one of them is let go.
+    static func mergeDuplicates(in context: ModelContext) throws {
+        try allOrNothing(in: context) {
+            let items = try context.fetch(FetchDescriptor<EditableListItem>())
+            for copies in Dictionary(grouping: items, by: { [String($0.type), $0.text] }).values {
+                deleteAllButKept(of: copies, in: context)
+            }
+            let budgets = try context.fetch(FetchDescriptor<BudgetModel>())
+            for copies in Dictionary(grouping: budgets, by: \.type).values {
+                deleteAllButKept(of: copies, in: context)
+            }
+        }
+    }
+
+    /// Copies that share the id of the kept one stay: no device could tell which
+    /// of them another device deletes. Items stored before March 2026, when ids
+    /// were added, can share one.
+    private static func deleteAllButKept<Model: Duplicable>(of copies: [Model], in context: ModelContext) {
+        guard let kept = copies.kept else { return }
+        for copy in copies where copy.id != kept.id { context.delete(copy) }
     }
 
     // MARK: - Changing everything at once
@@ -270,6 +321,33 @@ enum DataStore {
         for model in try context.fetch(FetchDescriptor<Model>()) {
             context.delete(model)
         }
+    }
+}
+
+/// A stored value that two devices can each add for the same thing.
+protocol Duplicable: PersistentModel {
+    var id: UUID { get }
+    /// Of several copies, the one with the highest stays.
+    var worthKeeping: Int { get }
+}
+
+extension EditableListItem: Duplicable {
+    var worthKeeping: Int { 0 }
+}
+
+extension BudgetModel: Duplicable {
+    /// An amount somebody set counts for more than only a period, and both for
+    /// more than a budget nobody has touched.
+    var worthKeeping: Int {
+        if amount != 0 { return 2 }
+        return budgetPeriod == .monthly ? 0 : 1
+    }
+}
+
+extension Collection where Element: Duplicable {
+    /// The copy that stays when these are duplicates, the same on every device.
+    var kept: Element? {
+        self.min { (-$0.worthKeeping, $0.id.uuidString) < (-$1.worthKeeping, $1.id.uuidString) }
     }
 }
 

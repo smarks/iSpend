@@ -104,7 +104,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showBudgetView) {
             // ContentView, under this screen, keeps both budgets in the store.
-            if let necessaryBudget = necessaryBudgets.first, let discretionaryBudget = discretionaryBudgets.first {
+            if let necessaryBudget = necessaryBudgets.kept, let discretionaryBudget = discretionaryBudgets.kept {
                 BudgetsView(necessaryBudget: necessaryBudget, discretionaryBudget: discretionaryBudget)
                     .environment(\.modelContext, modelContext)
             }

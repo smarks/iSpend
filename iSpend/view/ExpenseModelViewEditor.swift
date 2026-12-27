@@ -12,6 +12,7 @@ import SwiftData
 struct ExpenseModelViewEditor: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.addStartingLists) private var addStartingLists
 
     @Query(filter: #Predicate<EditableListItem> { item in item.type == CATEGORY })
     private var categories: [EditableListItem]
@@ -90,17 +91,19 @@ struct ExpenseModelViewEditor: View {
         if ExpenseModel.isNoCategory(trimmed) {
             draft.category = NO_CATEGORY
             selectedCategory = NO_CATEGORY
-        // Re-use existing category if one matches (case-insensitive) to avoid duplicates.
-        } else if let existing = categories.first(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) {
-            draft.category = existing.text
-            selectedCategory = existing.text
         } else {
-            let newItem = EditableListItem(text: trimmed, type: CATEGORY)
-            modelContext.insert(newItem)
+            addStartingLists()
+            var category = trimmed
+            do {
+                // An equal category is used again, whatever its capitals.
+                category = try DataStore.addToList(trimmed, type: CATEGORY, in: modelContext)
+            } catch {
+                print("Could not add the category to the list: \(error)")
+            }
             // Save immediately so @Query picks it up and the Picker tag exists.
             modelContext.saveNow()
-            draft.category = trimmed
-            selectedCategory = trimmed
+            draft.category = category
+            selectedCategory = category
         }
         isAddingNewCategory = false
     }

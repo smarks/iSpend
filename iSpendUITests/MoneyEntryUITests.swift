@@ -74,10 +74,12 @@ final class MoneyEntryUITests: ISpendUITestCase {
         let summary = app.cells.containing(.staticText, identifier: "Remaining").firstMatch
         let missing = summary.staticTexts["No budget set"]
         XCTAssertTrue(missing.waitForExistence(timeout: 5))
+        addExpense(named: "Coffee", amount: "12.50")
+        XCTAssertTrue(expenseRow(named: "Coffee").exists)
+        XCTAssertTrue(missing.exists, "Spending sets no budget")
         setBudget("400")
         XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
-        let amounts = summary.staticTexts.matching(NSPredicate(format: "label == '$400.00'"))
-        XCTAssertTrue(amounts.firstMatch.exists, "What is left of it")
+        XCTAssertTrue(summary.staticTexts["$387.50"].exists, "What is left of it")
     }
 
     func testBudgetTypedOnTheMainScreen() {

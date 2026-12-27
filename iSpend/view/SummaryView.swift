@@ -11,6 +11,7 @@ import SwiftUI
 
 struct SummaryView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let expenses: [ExpenseModel]
     @Bindable var budget: BudgetModel
     @State private var isEditingBudget = false
@@ -74,7 +75,7 @@ struct SummaryView: View {
 
             Divider()
 
-            HStack {
+            figuresLayout {
                 statColumn(label: "Spent", value: amountText(totalExpenses), color: balanceColor)
                 Spacer()
                 Button {
@@ -97,6 +98,11 @@ struct SummaryView: View {
             BudgetAmountEditor(budget: budget)
         }
         .onChange(of: budget.periodMap) { modelContext.saveNow() }
+    }
+
+    /// Side by side, or stacked when a third of the width is too little to read.
+    private var figuresLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
     }
 
     private var periodTitle: some View {

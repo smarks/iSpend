@@ -318,16 +318,20 @@ struct ReflectionsTests {
         #expect(!matching.isSuperset(of: above))
     }
 
-    @Test("The one shown is replaced when there is another", arguments: ReflectionGroup.allCases)
-    func replacesTheShownOne(group: ReflectionGroup) {
-        #expect(Reflections.pick(for: group, from: ["One", "Two"], insteadOf: "One") == "Two")
-        #expect(Reflections.pick(for: group, from: ["One"], insteadOf: "One") == "One")
-        #expect(Reflections.pick(for: group, from: [], insteadOf: "") == Reflections.first)
+    @Test("The one shown is replaced when there is another", arguments: [0, 0.75])
+    func replacesTheShownOne(chance: Double) {
+        let picks = (1...100).map { _ in
+            Reflections.pick(for: .light, from: ["One", "Two"], insteadOf: "One", chance: chance)
+        }
+        #expect(Set(picks) == ["Two"])
+        #expect(Reflections.pick(for: .light, from: ["One"], insteadOf: "One", chance: chance) == "One")
+        #expect(Reflections.pick(for: .light, from: [], insteadOf: "", chance: chance) == Reflections.first)
     }
 
-    @Test("A list without a match for the priority still gives one")
+    @Test("A list without a match for the priority still replaces the one shown")
     func noMatch() {
-        #expect(Reflections.pick(for: .pointed, from: [Reflections.first], insteadOf: "", chance: 0) == Reflections.first)
+        let light = Array(Reflections.matching(.light, in: texts).prefix(2))
+        #expect(Reflections.pick(for: .pointed, from: light, insteadOf: light[0], chance: 0) == light[1])
     }
 }
 

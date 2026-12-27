@@ -59,7 +59,7 @@ struct ResetTests {
 
         let items = try context.fetch(FetchDescriptor<EditableListItem>())
         #expect(items.filter { $0.type == CATEGORY }.count == 6)
-        #expect(items.filter { $0.type == MEDIATION }.count == 3)
+        #expect(items.filter { $0.type == MEDIATION }.count == 12)
         #expect(!items.contains { $0.text == "Pets" || $0.text == "Why?" })
     }
 
@@ -71,7 +71,7 @@ struct ResetTests {
         try DataStore.resetExpenses(in: context)
         #expect(try context.fetchCount(FetchDescriptor<ExpenseModel>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2)
-        #expect(try context.fetchCount(FetchDescriptor<EditableListItem>()) == 9)
+        #expect(try context.fetchCount(FetchDescriptor<EditableListItem>()) == 18)
     }
 }
 
@@ -249,6 +249,26 @@ struct ExpenseDraftTests {
         #expect(draft.type == (level <= 3 ? NECESSARY : DISCRETIONARY))
     }
 
+    @Test("Picking Indulgent or Don't Do It is asked about before saving", arguments: ExpenseDraft.priorities)
+    func questionBeforeSaving(level: Int) {
+        let original = ExpenseDraft(ExpenseModel(name: "Coffee", amount: 4.5))
+        var draft = original
+        draft.setPriority(level)
+        let questions: [Int: LocalizedStringResource] = [6: "Are you sure?", 7: "Are you really sure?"]
+        #expect(draft.questionBeforeSaving(original: original)?.key == questions[level]?.key)
+    }
+
+    @Test("A priority the expense already had is not asked about again", arguments: [6, 7])
+    func noQuestionForAStoredPriority(level: Int) {
+        let expense = ExpenseModel(name: "Coffee", type: DISCRETIONARY, amount: 4.5, discretionaryValue: Double(level))
+        let original = ExpenseDraft(expense)
+        var draft = original
+        draft.name = "Tea"
+        #expect(draft.questionBeforeSaving(original: original) == nil)
+        draft.setPriority(level == 6 ? 7 : 6)
+        #expect(draft.questionBeforeSaving(original: original) != nil, "Picking the other one asks")
+    }
+
     @Test("Picking the level already shown stores it with its group", arguments: [
         (DISCRETIONARY, 2.0, 2, NECESSARY), (NECESSARY, 0, 2, NECESSARY), (DISCRETIONARY, 0, 5, DISCRETIONARY)
     ])
@@ -267,6 +287,61 @@ struct ExpenseDraftTests {
     func startingPriority(stored: Double) {
         #expect(ExpenseDraft(ExpenseModel(type: NECESSARY, discretionaryValue: stored)).priority == 2)
         #expect(ExpenseDraft(ExpenseModel(type: DISCRETIONARY, discretionaryValue: stored)).priority == 5)
+    }
+}
+
+@Suite("Reflections")
+struct ReflectionsTests {
+    private let texts = Reflections.builtIn.map(\.text)
+
+    @Test("Each priority has its group", arguments: zip(
+        ExpenseDraft.priorities, [ReflectionGroup.light, .light, .light, .questioning, .questioning, .pointed, .pointed]
+    ))
+    func groups(priority: Int, group: ReflectionGroup) {
+        #expect(ReflectionGroup(priority: priority) == group)
+    }
+
+    @Test("A group gets its own reflections and those the person wrote", arguments: ReflectionGroup.allCases)
+    func matching(group: ReflectionGroup) {
+        let own = Reflections.builtIn.filter { $0.group == group }.map(\.text)
+        #expect(own.count == 4)
+        #expect(Reflections.matching(group, in: texts + ["Ask my sister"]) == own + ["Ask my sister"])
+    }
+
+    @Test("Three times in four the reflection matches the priority", arguments: ReflectionGroup.allCases)
+    func share(group: ReflectionGroup) {
+        let matching = Set(Reflections.matching(group, in: texts))
+        // Enough picks that missing the other eight every time cannot happen by chance.
+        let below = (1...500).map { _ in Reflections.pick(for: group, from: texts, insteadOf: "", chance: 0.749) }
+        #expect(matching.isSuperset(of: below))
+        let above = (1...500).map { _ in Reflections.pick(for: group, from: texts, insteadOf: "", chance: 0.75) }
+        #expect(!matching.isSuperset(of: above))
+    }
+
+    @Test("The one shown is replaced when there is another", arguments: [0, 0.75])
+    func replacesTheShownOne(chance: Double) {
+        let picks = (1...100).map { _ in
+            Reflections.pick(for: .light, from: ["One", "Two"], insteadOf: "One", chance: chance)
+        }
+        #expect(Set(picks) == ["Two"])
+        #expect(Reflections.pick(for: .light, from: ["One"], insteadOf: "One", chance: chance) == "One")
+        #expect(Reflections.pick(for: .light, from: [], insteadOf: "", chance: chance) == Reflections.first)
+    }
+
+    @Test("A list without a match for the priority still replaces the one shown")
+    func noMatch() {
+        let light = Array(Reflections.matching(.light, in: texts).prefix(2))
+        #expect(Reflections.pick(for: .pointed, from: light, insteadOf: light[0], chance: 0) == light[1])
+    }
+}
+
+@Suite("About")
+struct AboutTests {
+    /// Runs on the Mac too, where the icon is another kind of file.
+    @Test("The app's icon loads")
+    func iconLoads() throws {
+        let icon = try #require(AppIconProvider.appIcon())
+        #expect(icon.size.width >= 60)
     }
 }
 

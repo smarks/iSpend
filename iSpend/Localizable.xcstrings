@@ -190,6 +190,38 @@
         }
       }
     },
+    "Are you really sure?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Seguro, seguro que quieres guardarlo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voulez-vous vraiment, vraiment l’enregistrer ?"
+          }
+        }
+      }
+    },
+    "Are you sure?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Seguro que quieres guardarlo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voulez-vous vraiment l’enregistrer ?"
+          }
+        }
+      }
+    },
     "Bills" : {
       "localizations" : {
         "fr" : {
@@ -638,6 +670,22 @@
         }
       }
     },
+    "Do you already have something like this?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ya tienes algo parecido?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous déjà quelque chose de semblable ?"
+          }
+        }
+      }
+    },
     "Don't Do It" : {
       "localizations" : {
         "fr" : {
@@ -840,6 +888,38 @@
         }
       }
     },
+    "How many hours of work does this cost?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuántas horas de trabajo te cuesta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien d’heures de travail cela représente-t-il ?"
+          }
+        }
+      }
+    },
+    "How will you feel about this tomorrow?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo te sentirás mañana por haberlo comprado?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qu’en penserez-vous demain ?"
+          }
+        }
+      }
+    },
     "Import" : {
       "localizations" : {
         "fr" : {
@@ -990,6 +1070,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capricho"
+          }
+        }
+      }
+    },
+    "Is this a need or a want?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Es una necesidad o un deseo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Est-ce un besoin ou une envie ?"
           }
         }
       }
@@ -1813,6 +1909,54 @@
         }
       }
     },
+    "What are you feeling right now?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué sientes en este momento?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que ressentez-vous en ce moment ?"
+          }
+        }
+      }
+    },
+    "What else could you do with this money?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué otra cosa podrías hacer con este dinero?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que pourriez-vous faire d’autre avec cet argent ?"
+          }
+        }
+      }
+    },
+    "What would happen if you went without it?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué pasaría si no lo compraras?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que se passerait-il si vous vous en passiez ?"
+          }
+        }
+      }
+    },
     "Will this bring lasting value?" : {
       "localizations" : {
         "fr" : {
@@ -1825,6 +1969,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Te aportará algo duradero?"
+          }
+        }
+      }
+    },
+    "Would you buy it at full price?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Lo comprarías sin descuento?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’achèteriez-vous au prix fort ?"
+          }
+        }
+      }
+    },
+    "Would you still want this in a week?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Lo seguirás queriendo dentro de una semana?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En aurez-vous encore envie dans une semaine ?"
           }
         }
       }

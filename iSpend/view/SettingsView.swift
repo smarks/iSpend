@@ -132,19 +132,22 @@ struct SettingsView: View {
 }
 
 enum AppIconProvider {
-    static func appIcon(in bundle: Bundle = .main) -> String {
+    /// The app's icon, or nil when the bundle has none that loads.
+    static func appIcon(in bundle: Bundle = .main) -> UIImage? {
+        // A Mac app's icon is an .icns file, which UIImage(named:) finds only by its
+        // full name. Info.plist leaves the extension out.
         if let iconFileName = bundle.object(forInfoDictionaryKey: "CFBundleIconFile") as? String,
-           !iconFileName.isEmpty {
-            return iconFileName
+           let iconURL = bundle.url(forResource: iconFileName, withExtension: "icns") {
+            return UIImage(contentsOfFile: iconURL.path)
         }
 
         if let icons = bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any],
            let primaryIcon = icons["CFBundlePrimaryIcon"] as? [String: Any],
            let iconFiles = primaryIcon["CFBundleIconFiles"] as? [String],
            let iconFileName = iconFiles.last {
-            return iconFileName
+            return UIImage(named: iconFileName, in: bundle, with: nil)
         }
 
-        return "" // Fallback: AboutView should handle an empty string gracefully
+        return nil
     }
 }

@@ -17,6 +17,7 @@ final class LanguageUITests: ISpendUITestCase {
         let main: [String]
         let editor, essential, done, cancel, discard: String
         let name, none: String
+        let indulgent, sure, dontDoIt, reallySure, keepEditing: String
         let settings, budgets, reports, total, data, copy, copied: String
         let importClipboard, merge, skipped, categories, food, reflections, about, tagline: String
         let missingAmount: String
@@ -28,6 +29,9 @@ final class LanguageUITests: ISpendUITestCase {
         editor: "Dépense", essential: "Essentiel", done: "Terminé", cancel: "Annuler",
         discard: "Abandonner les modifications",
         name: "Nom", none: "Aucune",
+        indulgent: "Petit plaisir", sure: "Voulez-vous vraiment l’enregistrer\u{A0}?",
+        dontDoIt: "Renoncez-y", reallySure: "Voulez-vous vraiment, vraiment l’enregistrer\u{A0}?",
+        keepEditing: "Continuer la modification",
         settings: "Réglages", budgets: "Budgets",
         reports: "Rapports", total: "Total", data: "Gestion des données", copy: "Copier au format CSV", copied: "Copié",
         importClipboard: "Importer depuis le presse-papiers", merge: "Fusionner",
@@ -41,6 +45,9 @@ final class LanguageUITests: ISpendUITestCase {
         main: ["Resumen", "Gastos necesarios", "Período:", "Gastado", "Restante", "0 gastos"],
         editor: "Gasto", essential: "Esencial", done: "Listo", cancel: "Cancelar", discard: "Descartar cambios",
         name: "Nombre", none: "Ninguna",
+        indulgent: "Capricho", sure: "¿Seguro que quieres guardarlo?",
+        dontDoIt: "No lo hagas", reallySure: "¿Seguro, seguro que quieres guardarlo?",
+        keepEditing: "Seguir editando",
         settings: "Ajustes", budgets: "Presupuestos",
         reports: "Informes", total: "Total", data: "Gestión de datos", copy: "Copiar como CSV", copied: "Copiado",
         importClipboard: "Importar desde el portapapeles", merge: "Combinar",
@@ -93,6 +100,17 @@ final class LanguageUITests: ISpendUITestCase {
         expectTitle(words.editor)
         nameField.tap()
         nameField.typeText("x")
+        amountField.tap()
+        amountField.typeText(words.amount)
+        for (priority, question) in [(words.indulgent, words.sure), (words.dontDoIt, words.reallySure)] {
+            app.buttons[priority].tap()
+            app.navigationBars[words.editor].buttons[words.done].tap()
+            let alert = app.alerts[question]
+            XCTAssertTrue(alert.waitForExistence(timeout: 5), "No question \(question)")
+            keepPicture(priority, words)
+            alert.buttons[words.keepEditing].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        }
         app.navigationBars[words.editor].buttons[words.cancel].tap()
         let discard = app.buttons[words.discard].firstMatch
         XCTAssertTrue(discard.waitForExistence(timeout: 5))

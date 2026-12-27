@@ -510,7 +510,7 @@ struct DefaultDataInitTests {
         #expect(categories.count == 6)
     }
 
-    @Test("Three default reflections are seeded on first run")
+    @Test("The default reflections are seeded on first run")
     func defaultMediationsSeeded() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
@@ -518,7 +518,8 @@ struct DefaultDataInitTests {
 
         let descriptor = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == MEDIATION })
         let mediations = try context.fetch(descriptor)
-        #expect(mediations.count == 3)
+        #expect(mediations.count == 12)
+        #expect(Set(mediations.map(\.text)) == Set(DataStore.defaultItems[MEDIATION] ?? []))
     }
 
     @Test("One necessary budget is seeded on first run")

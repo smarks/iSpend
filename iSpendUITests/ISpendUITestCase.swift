@@ -50,12 +50,16 @@ class ISpendUITestCase: XCTestCase {
     }
 
     func addExpense(named name: String, amount: String) {
+        fillNewExpense(named: name, amount: amount)
+        app.navigationBars["Expense Editor"].buttons["Done"].tap()
+    }
+
+    func fillNewExpense(named name: String, amount: String) {
         openNewExpense(named: name)
         let field = app.textFields["money-field"]
         field.tap()
         field.typeText(amount)
         XCTAssertEqual(field.value as? String, amount)
-        app.navigationBars["Expense Editor"].buttons["Done"].tap()
     }
 
     /// The row for the expense whose label holds `text`.

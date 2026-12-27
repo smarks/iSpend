@@ -5,6 +5,7 @@
 //  Unit tests for models, enums, business logic, and pure utility functions.
 //
 
+import SwiftUI
 import Testing
 import Foundation
 import UIKit
@@ -1273,47 +1274,16 @@ struct ImportDuplicateDetectionTests {
 
 @Suite("Balance Color")
 struct BalanceColorTests {
-
-    // Mirrors SummaryView.balanceColor: balance < 0 ? .red : .green
-
-    @Test("Positive balance is green (not red)")
-    func positiveIsGreen() {
-        let balance = 100.0
-        #expect(balance >= 0)   // green path
+    @Test("Green up to the whole budget, red beyond it", arguments: [
+        (0.0, Color.green), (350, .green), (500, .green), (500.01, .red)
+    ])
+    func withBudget(spent: Double, color: Color) {
+        #expect(SummaryView.balanceColor(spent: spent, budget: 500) == color)
     }
 
-    @Test("Negative balance is red")
-    func negativeIsRed() {
-        let balance = -50.0
-        #expect(balance < 0)
-    }
-
-    @Test("Zero balance is green (not red)")
-    func zeroIsGreen() {
-        let balance = 0.0
-        #expect(!(balance < 0))
-    }
-
-    @Test("Balance = budget - total expenses is correct")
-    func balanceComputation() {
-        let budget = 500.0
-        let spent = 350.0
-        #expect(budget - spent == 150.0)
-    }
-
-    @Test("Over-budget balance is negative")
-    func overBudgetIsNegative() {
-        let budget = 200.0
-        let spent = 250.0
-        #expect((budget - spent) < 0)
-    }
-
-    @Test("Exactly on-budget balance is zero, which is green")
-    func exactlyOnBudgetIsGreen() {
-        let budget = 100.0
-        let balance = budget - budget
-        #expect(balance == 0)
-        #expect(!(balance < 0))
+    @Test("Neither without a budget", arguments: [0.0, 50])
+    func withoutBudget(spent: Double) {
+        #expect(SummaryView.balanceColor(spent: spent, budget: 0) == .primary)
     }
 }
 

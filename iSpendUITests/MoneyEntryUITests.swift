@@ -69,6 +69,17 @@ final class MoneyEntryUITests: ISpendUITestCase {
         XCTAssertEqual(typedText(of: field), "")
     }
 
+    func testMissingBudgetIsNotShownAsNothingLeft() {
+        launch()
+        let summary = app.cells.containing(.staticText, identifier: "Remaining").firstMatch
+        let missing = summary.staticTexts["No budget set"]
+        XCTAssertTrue(missing.waitForExistence(timeout: 5))
+        setBudget("400")
+        XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
+        let amounts = summary.staticTexts.matching(NSPredicate(format: "label == '$400.00'"))
+        XCTAssertTrue(amounts.firstMatch.exists, "What is left of it")
+    }
+
     func testBudgetTypedOnTheMainScreen() {
         launch()
         setBudget("500")

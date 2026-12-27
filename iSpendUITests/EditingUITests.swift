@@ -97,6 +97,17 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertEqual(reflection.label, pointed, "Still the same group")
     }
 
+    func testOnlySectionsOfExpensesHaveAnAddButton() {
+        launch()
+        let add = app.collectionViews.buttons.matching(NSPredicate(format: "label == 'Add'"))
+        XCTAssertTrue(add.firstMatch.waitForExistence(timeout: 5))
+        let overview = app.staticTexts["Overview"], necessary = app.staticTexts["Necessary Expenses"]
+        XCTAssertEqual(add.firstMatch.frame.midY, necessary.frame.midY, accuracy: necessary.frame.height)
+        XCTAssertGreaterThan(add.firstMatch.frame.minY, overview.frame.maxY)
+        add.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Expense Editor"].waitForExistence(timeout: 5))
+    }
+
     func testDeletedExpenseStaysDeleted() {
         launch()
         addExpense(named: "Coffee", amount: "4.50")

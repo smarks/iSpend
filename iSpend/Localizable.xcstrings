@@ -1314,6 +1314,22 @@
         }
       }
     },
+    "No budget set" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun budget"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin presupuesto"
+          }
+        }
+      }
+    },
     "No data to export" : {
       "localizations" : {
         "fr" : {

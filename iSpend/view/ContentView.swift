@@ -102,7 +102,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section(header: sectionHeader("Overview", type: NECESSARY).allowsHitTesting(false)) {
+                Section(header: sectionHeader("Overview")) {
                     OverviewView(
                         necessaryExpenses: necessaryExpenses,
                         discretionaryExpenses: discretionaryExpenses,
@@ -206,22 +206,25 @@ struct ContentView: View {
         }
     }
 
-    private func sectionHeader(_ title: LocalizedStringKey, type: Int) -> some View {
+    /// With a + for a new expense, if the section holds expenses of one `type`.
+    private func sectionHeader(_ title: LocalizedStringKey, type: Int? = nil) -> some View {
         HStack {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(.primary)
                 .textCase(nil)
             Spacer()
-            Button {
-                editorTarget = .new(type: type)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.caption)
-                    .fontWeight(.bold)
+            if let type {
+                Button {
+                    editorTarget = .new(type: type)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.caption)
+                        .fontWeight(.bold)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -260,8 +263,7 @@ struct Heading: View {
                 Text(title)
                     .fontWeight(.semibold)
                     .font(.subheadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .oneLine()
                 if sortState.field == field {
                     Image(systemName: sortState.ascending ? "chevron.up" : "chevron.down")
                         .font(.caption2)

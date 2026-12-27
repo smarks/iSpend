@@ -292,12 +292,6 @@ struct ExpenseDraftTests {
 
 @Suite("Reflections")
 struct ReflectionsTests {
-    /// Repeats the numbers it is given, so a test decides what random means.
-    private struct FixedGenerator: RandomNumberGenerator {
-        let value: UInt64
-        mutating func next() -> UInt64 { value }
-    }
-
     private let texts = Reflections.builtIn.map(\.text)
 
     @Test("Each priority has its group", arguments: zip(
@@ -314,31 +308,26 @@ struct ReflectionsTests {
         #expect(Reflections.matching(group, in: texts + ["Ask my sister"]) == own + ["Ask my sister"])
     }
 
-    @Test("Most choices match the priority, and some do not")
-    func share() {
-        // A low number is under the matching share, and a high one is over it.
-        var low = FixedGenerator(value: 0)
-        #expect(Reflections.pick(for: .pointed, from: texts, insteadOf: "", using: &low)
-            == Reflections.matching(.pointed, in: texts).first)
-        var high = FixedGenerator(value: .max)
-        #expect(Reflections.pick(for: .light, from: texts, insteadOf: "", using: &high) == texts.last)
+    @Test("Three times in four the reflection matches the priority", arguments: ReflectionGroup.allCases)
+    func share(group: ReflectionGroup) {
+        let matching = Set(Reflections.matching(group, in: texts))
+        // Enough picks that missing the other eight every time cannot happen by chance.
+        let below = (1...500).map { _ in Reflections.pick(for: group, from: texts, insteadOf: "", chance: 0.749) }
+        #expect(matching.isSuperset(of: below))
+        let above = (1...500).map { _ in Reflections.pick(for: group, from: texts, insteadOf: "", chance: 0.75) }
+        #expect(!matching.isSuperset(of: above))
     }
 
-    @Test("The one shown is replaced when there is another")
-    func replacesTheShownOne() {
-        var generator = SystemRandomNumberGenerator()
-        for group in ReflectionGroup.allCases {
-            #expect(Reflections.pick(for: group, from: ["One", "Two"], insteadOf: "One", using: &generator) == "Two")
-            #expect(Reflections.pick(for: group, from: ["One"], insteadOf: "One", using: &generator) == "One")
-            #expect(Reflections.pick(for: group, from: [], insteadOf: "", using: &generator) == Reflections.first)
-        }
+    @Test("The one shown is replaced when there is another", arguments: ReflectionGroup.allCases)
+    func replacesTheShownOne(group: ReflectionGroup) {
+        #expect(Reflections.pick(for: group, from: ["One", "Two"], insteadOf: "One") == "Two")
+        #expect(Reflections.pick(for: group, from: ["One"], insteadOf: "One") == "One")
+        #expect(Reflections.pick(for: group, from: [], insteadOf: "") == Reflections.first)
     }
 
     @Test("A list without a match for the priority still gives one")
     func noMatch() {
-        var generator = FixedGenerator(value: 0)
-        #expect(Reflections.pick(for: .pointed, from: [Reflections.first], insteadOf: "", using: &generator)
-            == Reflections.first)
+        #expect(Reflections.pick(for: .pointed, from: [Reflections.first], insteadOf: "", chance: 0) == Reflections.first)
     }
 }
 

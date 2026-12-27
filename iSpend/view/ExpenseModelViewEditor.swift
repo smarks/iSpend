@@ -255,9 +255,8 @@ struct ExpenseModelViewEditor: View {
                 }
             }
             .onChange(of: ReflectionGroup(priority: draft.priority)) { _, group in
-                var generator = SystemRandomNumberGenerator()
                 messageToReflectOn = Reflections.pick(
-                    for: group, from: mediations.map(\.text), insteadOf: messageToReflectOn, using: &generator
+                    for: group, from: mediations.map(\.text), insteadOf: messageToReflectOn
                 )
             }
             .navigationTitle("Expense Editor")

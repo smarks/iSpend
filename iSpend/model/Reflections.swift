@@ -51,17 +51,16 @@ enum Reflections {
     }
 
     /// Picks a reflection for `group`, and not the one already `shown` unless it is
-    /// the only one there is.
+    /// the only one there is. `chance`, from 0 up to 1, decides whether it must match.
     static func pick(
         for group: ReflectionGroup,
         from texts: [String],
         insteadOf shown: String,
-        using generator: inout some RandomNumberGenerator
+        chance: Double = .random(in: 0..<1)
     ) -> String {
         let others = texts.filter { $0 != shown }
         let matches = matching(group, in: others)
-        let isMatching = Double.random(in: 0..<1, using: &generator) < matchingShare
-        let choices = isMatching && !matches.isEmpty ? matches : others
-        return choices.randomElement(using: &generator) ?? texts.first ?? first
+        let choices = chance < matchingShare && !matches.isEmpty ? matches : others
+        return choices.randomElement() ?? texts.first ?? first
     }
 }

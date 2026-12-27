@@ -1,7 +1,7 @@
+- Your expenses and budgets from version 1.2 come with you
 - Priority picker redesigned with color-coded tap targets
 - Budget periods: set weekly, monthly, yearly, or custom budgets
 - Spending reports with pie charts by category
-- iCloud sync status indicator
-- CSV import and export
-- Reflection prompts while adding expenses
-- Inline budget editing from the overview
+- CSV import, and export to a file, with a list of any rows that could not be read
+- Tap a budget in the overview to change it
+- A new icon

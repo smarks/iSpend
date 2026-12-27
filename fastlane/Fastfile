@@ -1,14 +1,20 @@
 # fastlane for iSpend: https://docs.fastlane.tools
 #
 # The App Store listing lives in this folder: the text in metadata, the screenshots in
-# screenshots and the age rating answers in rating_config.json. Change those files,
-# never the listing on the web, so the repo stays the source.
+# screenshots (iPhone and iPad) and screenshots-mac, and the age rating answers in
+# rating_config.json. Change those files, never the listing on the web, so the repo
+# stays the source.
 #
-# Before the first `app_store` run, write the two App Review contact files the repo
+# Before the first `app_store` or `app_store_mac` run, write the two App Review contact files the repo
 # leaves out (.gitignore): fastlane/metadata/review_information/phone_number.txt and
 # email_address.txt.
 
 APP_STORE_CONNECT_KEY_ID = "6735D72L89"
+APP_IDENTIFIER = "com.orgiamisoftware.ispend"
+APP_STORE_VERSION = "5"
+# MARKETING_VERSION in the Xcode project.
+BINARY_VERSION = "5.0"
+REVIEW_CONTACT_FILES = %w[phone_number.txt email_address.txt].freeze
 
 default_platform(:ios)
 
@@ -64,26 +70,65 @@ platform :ios do
     )
   end
 
-  desc "Build the iOS app, upload it with the App Store listing to version 5"
-  desc "Add submit:true to submit the version for review as well"
-  lane :app_store do |options|
+  # The deliver options both platforms share. A person submits the version for review and
+  # releases it once approved, both in App Store Connect.
+  private_lane :listing_options do
     # Set once, in the app's Info.plist, which the About screen reads too.
     privacy_url = get_info_plist_value(
       path: "iSpend/Info.plist", key: "ISpendPrivacyPolicyURL"
     )
     UI.user_error!("iSpend/Info.plist has no ISpendPrivacyPolicyURL") if privacy_url.to_s.empty?
 
+    # deliver leaves an empty contact field out without saying so.
+    REVIEW_CONTACT_FILES.each do |name|
+      path = File.expand_path("metadata/review_information/#{name}", __dir__)
+      UI.user_error!("#{path} is missing or empty") unless File.size?(path)
+    end
+
+    {
+      app_identifier: APP_IDENTIFIER,
+      app_version: APP_STORE_VERSION,
+      overwrite_screenshots: true,
+      app_rating_config_path: "fastlane/rating_config.json",
+      privacy_url: { "en-US" => privacy_url },
+      submit_for_review: false,
+      automatic_release: false,
+      precheck_include_in_app_purchases: false,
+      force: true
+    }
+  end
+
+  # deliver attaches a build only as it submits, and looks for it under the store's version
+  # number, which is not the binary's.
+  private_lane :attach_build do |options|
+    app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+    build = FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+      app_id: app.id,
+      platform: options[:platform],
+      app_version: BINARY_VERSION,
+      build_version: options[:build].to_s,
+      poll_interval: 30,
+      timeout_duration: 3600,
+      return_spaceship_testflight_build: false
+    )
+    version = app.get_edit_app_store_version(platform: options[:platform])
+    UI.user_error!("No editable #{options[:platform]} version") if version.nil?
+    version.select_build(build_id: build.id)
+    UI.success("Build #{build.version} is attached to #{options[:platform]} #{version.version_string}")
+  end
+
+  desc "Build the iOS app and upload it with the App Store listing"
+  lane :app_store do
+    listing = listing_options
     connect_api_key
 
-    # One above the most recent upload in the binary's version train (MARKETING_VERSION 5.0), so
-    # a second run is never refused as a duplicate. agvtool sets every target to it.
-    increment_build_number(
-      xcodeproj: "iSpend.xcodeproj",
-      build_number: latest_testflight_build_number(
-        app_identifier: "com.orgiamisoftware.ispend",
-        version: "5.0"
-      ) + 1
-    )
+    # One above the most recent upload in the binary's version train, so a second run is
+    # never refused as a duplicate. agvtool sets every target to it.
+    build_number = latest_testflight_build_number(
+      app_identifier: APP_IDENTIFIER,
+      version: BINARY_VERSION
+    ) + 1
+    increment_build_number(xcodeproj: "iSpend.xcodeproj", build_number: build_number)
 
     gym(
       scheme: "iSpend",
@@ -95,18 +140,25 @@ platform :ios do
       xcargs: "-allowProvisioningUpdates"
     )
 
+    deliver(**listing, ipa: "./build/iSpend-iOS.ipa")
+    attach_build(platform: "IOS", build: build_number)
+  end
+
+  desc "Send the App Store listing for the Mac, with a Mac build Xcode Cloud has uploaded"
+  desc "build:NUMBER names the build"
+  lane :app_store_mac do |options|
+    UI.user_error!("Name the Mac build, as in build:64") if options[:build].to_s.empty?
+
+    listing = listing_options
+    connect_api_key
+
     deliver(
-      app_identifier: "com.orgiamisoftware.ispend",
-      app_version: "5",
-      ipa: "./build/iSpend-iOS.ipa",
-      overwrite_screenshots: true,
-      app_rating_config_path: "fastlane/rating_config.json",
-      privacy_url: { "en-US" => privacy_url },
-      submit_for_review: options[:submit].to_s == "true",
-      automatic_release: false,
-      precheck_include_in_app_purchases: false,
-      force: true
+      **listing,
+      platform: "osx",
+      skip_binary_upload: true,
+      screenshots_path: "./fastlane/screenshots-mac"
     )
+    attach_build(platform: "MAC_OS", build: options[:build])
   end
 
   lane :bump do

@@ -13,41 +13,6 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 # Available Actions
 
-### release
-
-```sh
-[bundle exec] fastlane release
-```
-
-
-
-### bump
-
-```sh
-[bundle exec] fastlane bump
-```
-
-
-
-### upload
-
-```sh
-[bundle exec] fastlane upload
-```
-
-
-
-### test_auth
-
-```sh
-[bundle exec] fastlane test_auth
-```
-
-
-
-----
-
-
 ## iOS
 
 ### ios beta
@@ -57,6 +22,48 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 ```
 
 Push a new beta build to TestFlight
+
+### ios app_store
+
+```sh
+[bundle exec] fastlane ios app_store
+```
+
+Build the iOS app and upload it with the App Store listing
+
+### ios app_store_mac
+
+```sh
+[bundle exec] fastlane ios app_store_mac
+```
+
+Send the App Store listing for the Mac, with a Mac build Xcode Cloud has uploaded
+
+build:NUMBER names the build
+
+### ios bump
+
+```sh
+[bundle exec] fastlane ios bump
+```
+
+
+
+### ios upload
+
+```sh
+[bundle exec] fastlane ios upload
+```
+
+
+
+### ios test_auth
+
+```sh
+[bundle exec] fastlane ios test_auth
+```
+
+
 
 ----
 

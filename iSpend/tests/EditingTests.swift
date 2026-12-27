@@ -13,6 +13,236 @@ private func makeContext() throws -> ModelContext {
     return ModelContext(try ModelContainer(for: DataStore.schema, configurations: [configuration]))
 }
 
+/// Adds everything a first launch adds.
+func addStartingData(to context: ModelContext) throws {
+    try DataStore.addMissingBudgets(in: context)
+    try DataStore.addMissingLists(in: context)
+}
+
+/// The id that sorts at `position`, so a test decides which copy is kept.
+private func makeID(_ position: Int) throws -> UUID {
+    try #require(UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", position)))
+}
+
+@Suite("Duplicates from another device")
+struct DuplicateTests {
+    private func insertItem(_ text: String, _ type: Int, id: Int, in context: ModelContext) throws {
+        let item = EditableListItem(text: text, type: type)
+        item.id = try makeID(id)
+        context.insert(item)
+    }
+
+    private func insertBudget(_ amount: Double, period: BudgetPeriod = .monthly, id: Int, in context: ModelContext) throws {
+        let budget = BudgetModel(type: NECESSARY, amount: amount)
+        budget.id = try makeID(id)
+        budget.budgetPeriod = period
+        context.insert(budget)
+    }
+
+    @Test("One of each category and reflection stays, the same one in any order")
+    func listsAreMerged() throws {
+        for ids in [[1, 2, 3], [3, 2, 1], [2, 1, 3]] {
+            let context = try makeContext()
+            for id in ids { try insertItem("Food", CATEGORY, id: id, in: context) }
+            try insertItem("Food", MEDIATION, id: 4, in: context)
+            try insertItem("food", CATEGORY, id: 5, in: context)
+            try insertItem("Why now?", MEDIATION, id: 6, in: context)
+            try DataStore.mergeDuplicates(in: context)
+            let kept = try context.fetch(FetchDescriptor<EditableListItem>()).map(\.id)
+            #expect(Set(kept) == Set(try [1, 4, 5, 6].map(makeID)))
+            #expect(kept.count == 4)
+            #expect(!context.hasChanges)
+        }
+    }
+
+    @Test("The budget somebody set wins over an untouched one, whichever is kept", arguments: [[1, 2], [2, 1]])
+    func setBudgetWins(ids: [Int]) throws {
+        let context = try makeContext()
+        try insertBudget(500, period: .weekly, id: ids[0], in: context)
+        try insertBudget(0, id: ids[1], in: context)
+        context.insert(BudgetModel(type: DISCRETIONARY, amount: 0))
+        try DataStore.mergeDuplicates(in: context)
+        let budgets = try context.fetch(FetchDescriptor<BudgetModel>())
+        #expect(budgets.count == 2)
+        let necessary = try #require(budgets.first { $0.type == NECESSARY })
+        #expect(necessary.id == (try makeID(ids[0])))
+        #expect(necessary.amount == 500)
+        #expect(necessary.budgetPeriod == .weekly)
+    }
+
+    @Test("An amount wins over only a period", arguments: [[1, 2], [2, 1]])
+    func amountBeatsPeriod(ids: [Int]) throws {
+        let context = try makeContext()
+        try insertBudget(500, id: ids[0], in: context)
+        try insertBudget(0, period: .weekly, id: ids[1], in: context)
+        try DataStore.mergeDuplicates(in: context)
+        #expect(try context.fetch(FetchDescriptor<BudgetModel>()).map(\.amount) == [500])
+    }
+
+    @Test("Devices that each see only some of the copies never delete the set budget")
+    func partialViews() throws {
+        let amounts = [1: 0.0, 2: 0, 3: 500]
+        for seen in [[1, 2], [1, 3], [2, 3], [1, 2, 3]] {
+            let context = try makeContext()
+            for id in seen { try insertBudget(amounts[id] ?? 0, id: id, in: context) }
+            try DataStore.mergeDuplicates(in: context)
+            let kept = try context.fetch(FetchDescriptor<BudgetModel>()).map(\.id)
+            #expect(kept == [try makeID(seen.contains(3) ? 3 : 1)])
+        }
+    }
+
+    @Test("A budget that another context set meanwhile counts as set")
+    @MainActor
+    func setElsewhere() throws {
+        let configuration = ModelConfiguration(schema: DataStore.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: DataStore.schema, configurations: [configuration])
+        let shown = container.mainContext
+        try insertBudget(0, id: 1, in: shown)
+        try insertBudget(0, id: 2, in: shown)
+        try shown.save()
+        let loaded = try shown.fetch(FetchDescriptor<BudgetModel>())
+        #expect(loaded.map(\.amount) == [0, 0])
+
+        let other = ModelContext(container)
+        let second = try makeID(2)
+        try #require(try other.fetch(FetchDescriptor<BudgetModel>()).first { $0.id == second }).amount = 500
+        try other.save()
+
+        try DataStore.mergeDuplicates(in: shown)
+        #expect(try shown.fetch(FetchDescriptor<BudgetModel>()).map(\.amount) == [500])
+    }
+
+    @Test("Of two budgets that were both set, every device keeps the same one", arguments: [[1, 2], [2, 1]])
+    func bothSet(ids: [Int]) throws {
+        let context = try makeContext()
+        for id in ids { try insertBudget(Double(id) * 100, id: id, in: context) }
+        #expect(try context.fetch(FetchDescriptor<BudgetModel>()).kept?.amount == 100)
+        try DataStore.mergeDuplicates(in: context)
+        #expect(try context.fetch(FetchDescriptor<BudgetModel>()).map(\.amount) == [100])
+    }
+
+    @Test("Copies with one id between them all stay, since devices could delete different ones")
+    func sharedIDsStay() throws {
+        let context = try makeContext()
+        for id in [1, 1, 2] { try insertItem("Food", CATEGORY, id: id, in: context) }
+        try DataStore.mergeDuplicates(in: context)
+        #expect(try context.fetch(FetchDescriptor<EditableListItem>()).map(\.id) == [makeID(1), makeID(1)])
+    }
+}
+
+@Suite("Starting data with iCloud")
+@MainActor
+struct StartingDataTests {
+    /// Long enough that no test sees it pass.
+    private let never: Duration = .seconds(3600)
+
+    private func texts(_ type: Int, in context: ModelContext) throws -> [String] {
+        try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type })).map(\.text)
+    }
+
+    @Test("Without iCloud everything is there at once")
+    func notSynced() throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: false)
+        #expect(!startingData.isWaitingForLists)
+        #expect(try texts(CATEGORY, in: context).count == 6)
+        #expect(try texts(MEDIATION, in: context).count == 12)
+        #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2)
+    }
+
+    @Test("Lists that iCloud delivers are kept as they are, in any language")
+    func listsArrive() throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        #expect(startingData.isWaitingForLists)
+        #expect(try texts(CATEGORY, in: context).isEmpty)
+        #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2, "The main screen needs these at once")
+
+        context.insert(EditableListItem(text: "Alimentation", type: CATEGORY))
+        context.insert(EditableListItem(text: "Why now?", type: MEDIATION))
+        startingData.handle(.received)
+        #expect(try texts(CATEGORY, in: context) == ["Alimentation"])
+        #expect(try texts(MEDIATION, in: context) == ["Why now?"])
+        #expect(!startingData.isWaitingForLists)
+    }
+
+    @Test("When iCloud has nothing or cannot be reached, the lists are added", arguments: [
+        StartingData.SyncStep.received, .failed
+    ])
+    func nothingArrives(step: StartingData.SyncStep) throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        startingData.handle(step)
+        startingData.handle(step)
+        #expect(try texts(CATEGORY, in: context).count == 6)
+        #expect(try texts(MEDIATION, in: context).count == 12)
+    }
+
+    @Test("When iCloud says nothing at all, the lists are added after a while", .timeLimit(.minutes(1)))
+    func patienceEnds() async throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: .zero)
+        #expect(startingData.isWaitingForLists)
+        while startingData.isWaitingForLists { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(try texts(CATEGORY, in: context).count == 6)
+    }
+
+    @Test("A category typed during the wait joins the starting ones")
+    func addingDuringTheWait() throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        startingData.addListsNow()
+        #expect(try DataStore.addToList("Pets", type: CATEGORY, in: context) == "Pets")
+        #expect(try DataStore.addToList("food", type: CATEGORY, in: context) == "Food")
+        startingData.handle(.received)
+        #expect(try texts(CATEGORY, in: context).count == 7)
+    }
+
+    @Test("A list emptied later stays empty while the app is open")
+    func onlyAddedOnce() throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        startingData.handle(.received)
+        for item in try context.fetch(FetchDescriptor<EditableListItem>()) { context.delete(item) }
+        startingData.handle(.received)
+        #expect(try texts(CATEGORY, in: context).isEmpty)
+    }
+
+    @Test("Without iCloud duplicates go at launch")
+    func duplicatesGoAtLaunch() throws {
+        let context = try makeContext()
+        for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
+        _ = StartingData(context: context, isSynced: false)
+        #expect(try texts(CATEGORY, in: context) == ["Food"])
+    }
+
+    @Test("With iCloud nothing is deleted until it has delivered, since the values may be old")
+    func duplicatesGo() throws {
+        let context = try makeContext()
+        for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
+        context.insert(EditableListItem(text: "Why now?", type: MEDIATION))
+        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        for _ in 1...2 { context.insert(BudgetModel(type: NECESSARY, amount: 0)) }
+        #expect(!startingData.isWaitingForLists)
+        startingData.handle(.failed)
+        #expect(try texts(CATEGORY, in: context) == ["Food", "Food"])
+        #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 4)
+        startingData.handle(.received)
+        #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2)
+        #expect(try texts(CATEGORY, in: context) == ["Food"])
+    }
+
+    @Test("Only a finished import, or a setup that failed, counts as an answer from iCloud")
+    func events() {
+        #expect(StartingData.step(type: .import, hasEnded: false, succeeded: false) == nil)
+        #expect(StartingData.step(type: .import, hasEnded: true, succeeded: true) == .received)
+        #expect(StartingData.step(type: .import, hasEnded: true, succeeded: false) == .failed)
+        #expect(StartingData.step(type: .setup, hasEnded: true, succeeded: true) == nil)
+        #expect(StartingData.step(type: .setup, hasEnded: true, succeeded: false) == .failed)
+        #expect(StartingData.step(type: .export, hasEnded: true, succeeded: true) == nil)
+    }
+}
+
 @Suite("Opening the store")
 struct StoreKindTests {
     @Test("Only the first store uses iCloud, so the others work without it")
@@ -35,7 +265,7 @@ struct ResetTests {
     @Test("Resetting budgets keeps the same two budgets, at their starting values")
     func budgetsAreKept() throws {
         let context = try makeContext()
-        try DataStore.addMissingDefaults(in: context)
+        try addStartingData(to: context)
         let before = try context.fetch(FetchDescriptor<BudgetModel>())
         for budget in before {
             budget.amount = 900
@@ -66,7 +296,7 @@ struct ResetTests {
     @Test("Resetting expenses leaves the budgets and lists alone")
     func expensesOnly() throws {
         let context = try makeContext()
-        try DataStore.addMissingDefaults(in: context)
+        try addStartingData(to: context)
         context.insert(ExpenseModel(name: "Coffee", amount: 4.5))
         try DataStore.resetExpenses(in: context)
         #expect(try context.fetchCount(FetchDescriptor<ExpenseModel>()) == 0)

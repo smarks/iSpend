@@ -53,10 +53,10 @@ struct ContentView: View {
     @Query(filter: #Predicate<BudgetModel> { budget in budget.type == DISCRETIONARY })
     private var discretionaryBudgets: [BudgetModel]
 
-    // Nil only for the moment before `addMissingDefaults` puts one back. An
+    // Nil only for the moment before `addMissingBudgets` puts one back. An
     // unsaved stand-in must never be shown: edits to it would be lost.
-    private var necessaryBudget: BudgetModel? { necessaryBudgets.first }
-    private var discretionaryBudget: BudgetModel? { discretionaryBudgets.first }
+    private var necessaryBudget: BudgetModel? { necessaryBudgets.kept }
+    private var discretionaryBudget: BudgetModel? { discretionaryBudgets.kept }
 
     private var isBudgetMissing: Bool {
         necessaryBudgets.isEmpty || discretionaryBudgets.isEmpty
@@ -185,7 +185,7 @@ struct ContentView: View {
             .onChange(of: isBudgetMissing, initial: true) { _, isMissing in
                 guard isMissing else { return }
                 do {
-                    try DataStore.addMissingDefaults(in: modelContext)
+                    try DataStore.addMissingBudgets(in: modelContext)
                 } catch {
                     print("Could not add the missing budgets: \(error)")
                 }

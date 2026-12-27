@@ -12,6 +12,7 @@ import SwiftUI
 @main
 struct iSpendApp: App {
     private let sharedModelContainer = DataStore.makeContainer()
+    private let startingData: StartingData
 
     /// What went wrong before the first screen, for that screen to say.
     @State private var startupProblem: String?
@@ -31,16 +32,16 @@ struct iSpendApp: App {
             problem = Message.version1DataFailed.text()
         }
         _startupProblem = State(initialValue: problem)
-        do {
-            try DataStore.addMissingDefaults(in: context)
-        } catch {
-            print("Could not add the default data: \(error)")
-        }
+        startingData = StartingData(
+            context: context,
+            isSynced: sharedModelContainer.configurations.contains { $0.cloudKitContainerIdentifier != nil }
+        )
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView(startupProblem: $startupProblem)
+                .environment(\.addStartingLists, startingData.addListsNow)
         }
         .modelContainer(sharedModelContainer)
     }

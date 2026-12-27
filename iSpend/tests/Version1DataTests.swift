@@ -45,7 +45,7 @@ final class Version1DataTests {
 
     private func start(isStoreKept: Bool = true) throws {
         try Version1Data.bringOver(from: defaults, into: context, isStoreKept: isStoreKept)
-        try DataStore.addMissingDefaults(in: context)
+        try addStartingData(to: context)
     }
 
     private func storedExpenses() throws -> [ExpenseModel] {
@@ -125,7 +125,7 @@ final class Version1DataTests {
     @Test("What this version already has is kept")
     func keepsNewerData() throws {
         fillDefaults()
-        try DataStore.addMissingDefaults(in: context)
+        try addStartingData(to: context)
         for stored in try context.fetch(FetchDescriptor<BudgetModel>()) where stored.type == NECESSARY {
             stored.amount = 77
         }

@@ -135,7 +135,7 @@ struct Version1Data {
 
         for (type, amount) in budgets {
             let budget = FetchDescriptor<BudgetModel>(predicate: #Predicate { $0.type == type })
-            if let stored = try context.fetch(budget).first {
+            if let stored = try context.fetch(budget).kept {
                 // An amount set in this version is newer.
                 if stored.amount == 0 { stored.amount = amount }
             } else {

@@ -107,6 +107,22 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertFalse(row(containing: "Coffee").waitForExistence(timeout: 2))
     }
 
+    func testDuplicateCategoryIsMergedAtTheNextLaunch() {
+        launch()
+        openSettings("Categories")
+        let foods = app.textFields.matching(NSPredicate(format: "value == 'Food'"))
+        XCTAssertTrue(foods.firstMatch.waitForExistence(timeout: 5))
+        let transport = app.textFields.matching(NSPredicate(format: "value == 'Transport'")).firstMatch
+        replaceText(in: transport, with: "Food\n")
+        XCTAssertTrue(transport.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(foods.count, 2, "Renaming makes a duplicate, as a second device does")
+
+        relaunch()
+        openSettings("Categories")
+        XCTAssertTrue(foods.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(foods.count, 1)
+    }
+
     func testBudgetSetAfterResetSurvivesARelaunch() {
         launch()
         setBudget("400")

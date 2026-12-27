@@ -37,7 +37,7 @@ final class ExpenseModel {
     var amount: Double = 0
     var note: String = ""
     var date: Date = Date()
-    var category: String = "None"
+    var category: String = NO_CATEGORY
     var discretionaryValue: Double = 0
 
     // Computed from typeMap — not persisted separately.
@@ -46,12 +46,24 @@ final class ExpenseModel {
         set { typeMap = newValue.intValue }
     }
 
+    /// The category as the screens show it.
+    var categoryLabel: String { Self.label(forCategory: category) }
+
+    static func label(forCategory category: String) -> String {
+        category == NO_CATEGORY ? String(localized: "None") : category
+    }
+
+    /// Whether a typed category means having none, so it cannot be a real one.
+    static func isNoCategory(_ text: String) -> Bool {
+        [NO_CATEGORY, label(forCategory: NO_CATEGORY)].contains { $0.caseInsensitiveCompare(text) == .orderedSame }
+    }
+
     init(name: String = "",
          type: Int = NECESSARY,
          amount: Double = 0,
          note: String = "",
          date: Date = Date(),
-         category: String = "None",
+         category: String = NO_CATEGORY,
          discretionaryValue: Double = 0) {
 
         self.id = UUID()

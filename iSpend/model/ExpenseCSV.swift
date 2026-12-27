@@ -167,7 +167,7 @@ enum ExpenseCSV {
         let category = value(.category)
         return ExpenseModel(
             name: name, type: type.intValue, amount: inCents(amount), note: value(.note), date: date,
-            category: category.isEmpty ? "None" : category, discretionaryValue: priority
+            category: category.isEmpty ? NO_CATEGORY : category, discretionaryValue: priority
         )
     }
 

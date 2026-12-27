@@ -70,7 +70,7 @@ private struct BudgetFields: View {
         MoneyField(label: "Amount", entry: $draft.amount)
         Picker("Period", selection: $draft.period) {
             ForEach(BudgetPeriod.allCases, id: \.self) { period in
-                Text(period.rawValue).tag(period)
+                Text(period.label).tag(period)
             }
         }
         if draft.period == .custom {

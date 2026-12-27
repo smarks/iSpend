@@ -28,6 +28,10 @@ enum Message: String, CaseIterable {
     case importFailed
     case resetFailed
     case saveFailed
+    case syncChecking
+    case syncError
+    case syncOff
+    case syncOn
     case version1DataFailed
 
     func text(_ arguments: CVarArg...) -> String {

@@ -3,7 +3,7 @@ import CloudKit
 
 struct CloudSyncStatusView: View {
     @State private var iCloudAvailable: Bool = false
-    @State private var statusMessage: String = "Checking iCloud…"
+    @State private var statusMessage = Message.syncChecking.text()
     @State private var lastChange: Date? = nil
 
     var body: some View {
@@ -55,9 +55,9 @@ struct CloudSyncStatusView: View {
                     self.iCloudAvailable = false
                 }
                 if let error {
-                    self.statusMessage = "iCloud check error: \(error.localizedDescription)"
+                    self.statusMessage = Message.syncError.text(error.localizedDescription)
                 } else {
-                    self.statusMessage = self.iCloudAvailable ? "Sync is enabled for this device" : "Sync off (local-only mode)"
+                    self.statusMessage = (self.iCloudAvailable ? Message.syncOn : Message.syncOff).text()
                 }
             }
         }

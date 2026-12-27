@@ -14,6 +14,16 @@ enum BudgetPeriod: String, Codable, Equatable, CaseIterable {
     case yearly = "Yearly"
     case custom = "Custom"
 
+    /// The name in the person's language.
+    var label: LocalizedStringResource {
+        switch self {
+        case .weekly: return "Weekly"
+        case .monthly: return "Monthly"
+        case .yearly: return "Yearly"
+        case .custom: return "Custom"
+        }
+    }
+
     var intValue: Int {
         switch self {
         case .weekly: return 1
@@ -91,13 +101,13 @@ final class BudgetModel {
         let calendar = Calendar.current
         switch budgetPeriod {
         case .monthly:
-            formatter.dateFormat = "MMM yyyy"
+            formatter.setLocalizedDateFormatFromTemplate("MMMyyyy")
             return formatter.string(from: currentPeriodStart)
         case .yearly:
-            formatter.dateFormat = "yyyy"
+            formatter.setLocalizedDateFormatFromTemplate("yyyy")
             return formatter.string(from: currentPeriodStart)
         case .weekly, .custom:
-            formatter.dateFormat = "MMM d"
+            formatter.setLocalizedDateFormatFromTemplate("MMMd")
             let start = formatter.string(from: currentPeriodStart)
             let inclusiveEnd = calendar.date(byAdding: .day, value: -1, to: currentPeriodEnd) ?? currentPeriodEnd
             let end = formatter.string(from: inclusiveEnd)

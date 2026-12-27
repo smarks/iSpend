@@ -9,9 +9,9 @@ import SwiftUI
 import SwiftData
 
 struct EditableListManager: View {
-    let title: String
+    let title: LocalizedStringKey
     let itemType: Int
-    let placeholder: String
+    let placeholder: LocalizedStringKey
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -20,7 +20,7 @@ struct EditableListManager: View {
     @State private var newItemText = ""
     @State private var editMode: EditMode = .inactive
 
-    init(title: String, itemType: Int, placeholder: String = "New Item") {
+    init(title: LocalizedStringKey, itemType: Int, placeholder: LocalizedStringKey = "New Item") {
         self.title = title
         self.itemType = itemType
         self.placeholder = placeholder
@@ -61,8 +61,9 @@ struct EditableListManager: View {
     private func addItem() {
         let trimmed = newItemText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        // Prevent duplicates (case-insensitive).
-        guard !items.contains(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) else {
+        // Prevent duplicates (case-insensitive), also of having no category.
+        guard !(itemType == CATEGORY && ExpenseModel.isNoCategory(trimmed)),
+              !items.contains(where: { $0.text.caseInsensitiveCompare(trimmed) == .orderedSame }) else {
             newItemText = ""
             return
         }
@@ -115,7 +116,7 @@ struct EditableListRow: View {
 
 struct AddNewItemRow: View {
     @Binding var text: String
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     let onCommit: () -> Void
     @FocusState private var isFocused: Bool
 

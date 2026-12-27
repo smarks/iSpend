@@ -9,6 +9,18 @@
             "state": "translated",
             "value": "No text found on the clipboard."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le presse-papiers ne contient pas de texte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay texto en el portapapeles."
+          }
         }
       }
     },
@@ -19,6 +31,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The clipboard now holds all your expenses. Other apps can read it, and so can your other devices if they share a clipboard."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le presse-papiers contient maintenant toutes vos dépenses. Les autres apps peuvent le lire, tout comme vos autres appareils s’ils partagent un presse-papiers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El portapapeles contiene ahora todos tus gastos. Otras apps pueden leerlo, y también tus otros dispositivos si comparten el portapapeles."
           }
         }
       }
@@ -31,6 +55,18 @@
             "state": "translated",
             "value": "the amount is not a number of dollars, or is too large"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le montant n’est pas un nombre de dollars, ou il est trop élevé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el importe no es un número de dólares o es demasiado grande"
+          }
         }
       }
     },
@@ -41,6 +77,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dates such as %@ are read as %@. Do not import them if that is wrong."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dates comme %@ sont lues comme %@. Ne les importez pas si c’est faux."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fechas como %@ se leen como %@. No las importes si eso no es correcto."
           }
         }
       }
@@ -53,6 +101,18 @@
             "state": "translated",
             "value": "the date cannot be read"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la date est illisible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no se puede leer la fecha"
+          }
         }
       }
     },
@@ -63,6 +123,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The file is not text that iSpend can read. Save it as CSV in UTF-8 and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iSpend ne peut pas lire le texte de ce fichier. Enregistrez-le au format CSV en UTF-8 et réessayez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iSpend no puede leer el texto de este archivo. Guárdalo como CSV en UTF-8 e inténtalo de nuevo."
           }
         }
       }
@@ -75,6 +147,18 @@
             "state": "translated",
             "value": "Row %lld: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligne %lld : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fila %lld: %@"
+          }
         }
       }
     },
@@ -85,6 +169,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rows that cannot be read: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lignes illisibles : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filas que no se pueden leer: %lld"
           }
         }
       }
@@ -97,6 +193,18 @@
             "state": "translated",
             "value": "it does not have one field for each column"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "elle n’a pas un champ pour chaque colonne"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no tiene un campo para cada columna"
+          }
         }
       }
     },
@@ -107,6 +215,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "the id is damaged"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’identifiant est endommagé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el identificador está dañado"
           }
         }
       }
@@ -119,6 +239,18 @@
             "state": "translated",
             "value": "Merge adds the expenses that are not here yet and changes nothing else."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Fusionner » ajoute les dépenses qui ne sont pas encore ici et ne change rien d’autre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Combinar» añade los gastos que aún no están aquí y no cambia nada más."
+          }
         }
       }
     },
@@ -129,6 +261,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not listed here: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non affichées ici : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se muestran aquí: %lld"
           }
         }
       }
@@ -141,6 +285,18 @@
             "state": "translated",
             "value": "the name is empty"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le nom est vide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el nombre está vacío"
+          }
         }
       }
     },
@@ -151,6 +307,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The first line must name the columns, with at least date, name, expenseType and amount."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La première ligne doit nommer les colonnes, avec au moins date, name, expenseType et amount."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La primera línea debe nombrar las columnas, con al menos date, name, expenseType y amount."
           }
         }
       }
@@ -163,6 +331,18 @@
             "state": "translated",
             "value": "No expense data found."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune dépense trouvée."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han encontrado gastos."
+          }
         }
       }
     },
@@ -173,6 +353,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replace is available only when every row can be read, so that nothing is lost."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Remplacer toutes les données existantes » n’est proposé que si toutes les lignes sont lisibles, afin que rien ne soit perdu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Reemplazar todos los datos existentes» solo está disponible cuando se pueden leer todas las filas, para que no se pierda nada."
           }
         }
       }
@@ -185,6 +377,18 @@
             "state": "translated",
             "value": "The text ends inside a quoted field, so part of it is missing."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le texte s’arrête à l’intérieur d’un champ entre guillemets : il en manque donc une partie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El texto termina dentro de un campo entre comillas, así que falta una parte."
+          }
         }
       }
     },
@@ -195,6 +399,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "the priority is not from 1 to 7"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la priorité n’est pas comprise entre 1 et 7"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la prioridad no está entre 1 y 7"
           }
         }
       }
@@ -207,6 +423,18 @@
             "state": "translated",
             "value": "Replace deletes all current expenses first."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Remplacer toutes les données existantes » supprime d’abord toutes les dépenses actuelles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Reemplazar todos los datos existentes» elimina primero todos los gastos actuales."
+          }
         }
       }
     },
@@ -217,6 +445,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "the type is not Necessary or Discretionary"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le type n’est ni Necessary ni Discretionary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el tipo no es Necessary ni Discretionary"
           }
         }
       }
@@ -229,6 +469,18 @@
             "state": "translated",
             "value": "The number of days must be from %lld to %lld."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nombre de jours doit être compris entre %lld et %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El número de días debe estar entre %lld y %lld."
+          }
         }
       }
     },
@@ -239,6 +491,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Export failed: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de l’exportation : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al exportar: %@"
           }
         }
       }
@@ -251,6 +515,18 @@
             "state": "translated",
             "value": "File import failed: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de l’importation du fichier : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al importar el archivo: %@"
+          }
         }
       }
     },
@@ -261,6 +537,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not access the selected file."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’accéder au fichier sélectionné."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder al archivo seleccionado."
           }
         }
       }
@@ -273,6 +561,18 @@
             "state": "translated",
             "value": "Could not read the file: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire le fichier : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer el archivo: %@"
+          }
         }
       }
     },
@@ -283,6 +583,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The import failed, and nothing was changed: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’importation a échoué et rien n’a été modifié : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La importación ha fallado y no se ha cambiado nada: %@"
           }
         }
       }
@@ -295,6 +607,18 @@
             "state": "translated",
             "value": "Already here: %lld"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà présentes : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estaban aquí: %lld"
+          }
         }
       }
     },
@@ -305,6 +629,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Expenses added: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépenses ajoutées : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gastos añadidos: %lld"
           }
         }
       }
@@ -317,6 +653,18 @@
             "state": "translated",
             "value": "Enter an amount."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un montant."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un importe."
+          }
         }
       }
     },
@@ -327,6 +675,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The amount can’t be negative."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant ne peut pas être négatif."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El importe no puede ser negativo."
           }
         }
       }
@@ -339,6 +699,18 @@
             "state": "translated",
             "value": "The amount must be a number, such as %@."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant doit être un nombre, par exemple %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El importe debe ser un número, por ejemplo %@."
+          }
         }
       }
     },
@@ -349,6 +721,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The reset failed, and nothing was changed: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réinitialisation a échoué et rien n’a été modifié : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El restablecimiento ha fallado y no se ha cambiado nada: %@"
           }
         }
       }
@@ -361,6 +745,110 @@
             "state": "translated",
             "value": "The expense could not be saved. It is still here, so you can try again: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dépense n’a pas pu être enregistrée. Elle est toujours ici, vous pouvez donc réessayer : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar el gasto. Sigue aquí, así que puedes intentarlo de nuevo: %@"
+          }
+        }
+      }
+    },
+    "syncChecking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking iCloud…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification d’iCloud…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando iCloud…"
+          }
+        }
+      }
+    },
+    "syncError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud check error: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreur lors de la vérification d’iCloud : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al comprobar iCloud: %@"
+          }
+        }
+      }
+    },
+    "syncOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync off (local-only mode)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation désactivée (cet appareil uniquement)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización desactivada (solo en este dispositivo)"
+          }
+        }
+      }
+    },
+    "syncOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is enabled for this device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synchronisation est activée sur cet appareil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está activada en este dispositivo"
+          }
         }
       }
     },
@@ -371,6 +859,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The amount must be under %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant doit être inférieur à %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El importe debe ser inferior a %@."
           }
         }
       }
@@ -383,6 +883,18 @@
             "state": "translated",
             "value": "The amount can have at most %lld decimals."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant peut avoir au maximum %lld décimales."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El importe puede tener como máximo %lld decimales."
+          }
         }
       }
     },
@@ -394,6 +906,18 @@
             "state": "translated",
             "value": "Your data from the earlier version could not be brought over. It is still on this device, and iSpend will try again the next time it opens."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les données de la version précédente n’ont pas pu être reprises. Elles sont toujours sur cet appareil, et iSpend réessaiera à sa prochaine ouverture."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido traer tus datos de la versión anterior. Siguen en este dispositivo. iSpend lo intentará de nuevo la próxima vez que se abra."
+          }
         }
       }
     },
@@ -404,6 +928,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "The amount must be more than zero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant doit être supérieur à zéro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El importe debe ser mayor que cero."
           }
         }
       }

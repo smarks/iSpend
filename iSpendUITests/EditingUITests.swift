@@ -79,6 +79,24 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "It was asked about when it was picked")
     }
 
+    func testReflectionFollowsThePriority() {
+        launch()
+        openNewExpense(named: "Boat")
+        let reflection = app.staticTexts["reflection"]
+        XCTAssertTrue(reflection.waitForExistence(timeout: 5))
+        let atFirst = reflection.label
+        app.buttons["Essential"].tap()
+        XCTAssertEqual(reflection.label, atFirst, "The editor opens in this group, so nothing changes")
+
+        app.buttons["Indulgent"].tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", atFirst), object: reflection)
+        wait(for: [changed], timeout: 5)
+        let pointed = reflection.label
+        app.buttons["Don't Do It"].tap()
+        XCTAssertTrue(app.buttons["Don't Do It"].isSelected)
+        XCTAssertEqual(reflection.label, pointed, "Still the same group")
+    }
+
     func testDeletedExpenseStaysDeleted() {
         launch()
         addExpense(named: "Coffee", amount: "4.50")

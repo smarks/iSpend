@@ -290,6 +290,58 @@ struct ExpenseDraftTests {
     }
 }
 
+@Suite("Reflections")
+struct ReflectionsTests {
+    /// Repeats the numbers it is given, so a test decides what random means.
+    private struct FixedGenerator: RandomNumberGenerator {
+        let value: UInt64
+        mutating func next() -> UInt64 { value }
+    }
+
+    private let texts = Reflections.builtIn.map(\.text)
+
+    @Test("Each priority has its group", arguments: zip(
+        ExpenseDraft.priorities, [ReflectionGroup.light, .light, .light, .questioning, .questioning, .pointed, .pointed]
+    ))
+    func groups(priority: Int, group: ReflectionGroup) {
+        #expect(ReflectionGroup(priority: priority) == group)
+    }
+
+    @Test("A group gets its own reflections and those the person wrote", arguments: ReflectionGroup.allCases)
+    func matching(group: ReflectionGroup) {
+        let own = Reflections.builtIn.filter { $0.group == group }.map(\.text)
+        #expect(own.count == 4)
+        #expect(Reflections.matching(group, in: texts + ["Ask my sister"]) == own + ["Ask my sister"])
+    }
+
+    @Test("Most choices match the priority, and some do not")
+    func share() {
+        // A low number is under the matching share, and a high one is over it.
+        var low = FixedGenerator(value: 0)
+        #expect(Reflections.pick(for: .pointed, from: texts, insteadOf: "", using: &low)
+            == Reflections.matching(.pointed, in: texts).first)
+        var high = FixedGenerator(value: .max)
+        #expect(Reflections.pick(for: .light, from: texts, insteadOf: "", using: &high) == texts.last)
+    }
+
+    @Test("The one shown is replaced when there is another")
+    func replacesTheShownOne() {
+        var generator = SystemRandomNumberGenerator()
+        for group in ReflectionGroup.allCases {
+            #expect(Reflections.pick(for: group, from: ["One", "Two"], insteadOf: "One", using: &generator) == "Two")
+            #expect(Reflections.pick(for: group, from: ["One"], insteadOf: "One", using: &generator) == "One")
+            #expect(Reflections.pick(for: group, from: [], insteadOf: "", using: &generator) == Reflections.first)
+        }
+    }
+
+    @Test("A list without a match for the priority still gives one")
+    func noMatch() {
+        var generator = FixedGenerator(value: 0)
+        #expect(Reflections.pick(for: .pointed, from: [Reflections.first], insteadOf: "", using: &generator)
+            == Reflections.first)
+    }
+}
+
 @Suite("About")
 struct AboutTests {
     /// Runs on the Mac too, where the icon is another kind of file.

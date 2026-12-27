@@ -163,6 +163,7 @@ struct ExpenseModelViewEditor: View {
             Text(messageToReflectOn)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 .italic()
+                .accessibilityIdentifier("reflection")
         } header: {
             Text("Reflection")
         }
@@ -178,8 +179,6 @@ struct ExpenseModelViewEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                reflectionSection
-
                 HStack {
                     Text("Description:")
                     TextField("Name", text: $draft.name)
@@ -239,6 +238,8 @@ struct ExpenseModelViewEditor: View {
                     }
                 }
 
+                reflectionSection
+
                 TextField("Notes", text: $draft.note)
                     .submitLabel(.done)
 
@@ -250,8 +251,14 @@ struct ExpenseModelViewEditor: View {
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 if messageToReflectOn.isEmpty {
-                    messageToReflectOn = mediations.randomElement()?.text ?? DataStore.firstReflection
+                    messageToReflectOn = mediations.randomElement()?.text ?? Reflections.first
                 }
+            }
+            .onChange(of: ReflectionGroup(priority: draft.priority)) { _, group in
+                var generator = SystemRandomNumberGenerator()
+                messageToReflectOn = Reflections.pick(
+                    for: group, from: mediations.map(\.text), insteadOf: messageToReflectOn, using: &generator
+                )
             }
             .navigationTitle("Expense Editor")
             .navigationBarTitleDisplayMode(.inline)

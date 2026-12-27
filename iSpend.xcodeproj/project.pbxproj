@@ -42,6 +42,7 @@
 		94B0A3012FE0000000680068 /* LanguageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F0A3012FE0000000680068 /* LanguageUITests.swift */; };
 		71B0A1012FE0000000710071 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A1012FE0000000710071 /* DataStore.swift */; };
 		71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A2012FE0000000710071 /* ExpenseDraft.swift */; };
+		71B0B1112FE0000000710071 /* Reflections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0B1112FE0000000710071 /* Reflections.swift */; };
 		71B0A3012FE0000000710071 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A3012FE0000000710071 /* BudgetDraft.swift */; };
 		71B0A4012FE0000000710071 /* DiscardGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A4012FE0000000710071 /* DiscardGuard.swift */; };
 		71B0A5012FE0000000710071 /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A5012FE0000000710071 /* Message.swift */; };
@@ -124,6 +125,7 @@
 		94F0A3012FE0000000680068 /* LanguageUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageUITests.swift; sourceTree = "<group>"; };
 		71F0A1012FE0000000710071 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		71F0A2012FE0000000710071 /* ExpenseDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDraft.swift; sourceTree = "<group>"; };
+		71F0B1112FE0000000710071 /* Reflections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reflections.swift; sourceTree = "<group>"; };
 		71F0A3012FE0000000710071 /* BudgetDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraft.swift; sourceTree = "<group>"; };
 		71F0A4012FE0000000710071 /* DiscardGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscardGuard.swift; sourceTree = "<group>"; };
 		71F0A5012FE0000000710071 /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
@@ -175,6 +177,7 @@
 				68F0A1012FE0000000680068 /* MoneyEntry.swift */,
 				71F0A3012FE0000000710071 /* BudgetDraft.swift */,
 				71F0A2012FE0000000710071 /* ExpenseDraft.swift */,
+				71F0B1112FE0000000710071 /* Reflections.swift */,
 				71F0A1012FE0000000710071 /* DataStore.swift */,
 				A5F0A1012FE0000001050105 /* Version1Data.swift */,
 				74F0A1012FE0000000740074 /* ExpenseCSV.swift */,
@@ -471,6 +474,7 @@
 				68B0A1012FE0000000680068 /* MoneyEntry.swift in Sources */,
 				71B0A3012FE0000000710071 /* BudgetDraft.swift in Sources */,
 				71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */,
+				71B0B1112FE0000000710071 /* Reflections.swift in Sources */,
 				71B0A1012FE0000000710071 /* DataStore.swift in Sources */,
 				A5B0A1012FE0000001050105 /* Version1Data.swift in Sources */,
 				74B0A1012FE0000000740074 /* ExpenseCSV.swift in Sources */,

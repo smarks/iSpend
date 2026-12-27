@@ -89,9 +89,6 @@ enum DataStore {
 
     // MARK: - Starting data
 
-    /// Also what the editor shows when there are no reflections.
-    static let firstReflection = String(localized: "Take a moment to reflect on this purchase.")
-
     /// Stored in the language the app is in when they are added. From then on
     /// they are the person's own text and stay as they are.
     static let defaultItems: [Int: [String]] = [
@@ -103,20 +100,7 @@ enum DataStore {
             String(localized: "Bills"),
             String(localized: "Other")
         ],
-        MEDIATION: [
-            firstReflection,
-            String(localized: "Will this bring lasting value?"),
-            String(localized: "Is this aligned with your goals?"),
-            String(localized: "What are you feeling right now?"),
-            String(localized: "Is this a need or a want?"),
-            String(localized: "Would you still want this in a week?"),
-            String(localized: "How will you feel about this tomorrow?"),
-            String(localized: "Do you already have something like this?"),
-            String(localized: "What else could you do with this money?"),
-            String(localized: "What would happen if you went without it?"),
-            String(localized: "Would you buy it at full price?"),
-            String(localized: "How many hours of work does this cost?")
-        ]
+        MEDIATION: Reflections.builtIn.map(\.text)
     ]
 
     /// Adds the default categories, reflections and budgets where there are none.

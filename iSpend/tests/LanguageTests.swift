@@ -85,6 +85,12 @@ struct LanguageTests {
         #expect(ExpenseModel.isNoCategory(ExpenseModel().categoryLabel))
     }
 
+    @Test("An imported category that means having none becomes none", arguments: ["", "None", "none"])
+    func importedNoCategory(category: String) throws {
+        let file = try ExpenseCSV.read("date,name,expenseType,amount,category\n2026-03-04,Tea,Necessary,5,\(category)")
+        #expect(file.expenses.map(\.category) == [NO_CATEGORY])
+    }
+
     private func placeholders(in text: String) -> [String] {
         text.matches(of: /%(?:lld|@)/).map { String($0.output) }
     }

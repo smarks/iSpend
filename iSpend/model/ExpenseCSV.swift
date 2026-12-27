@@ -165,9 +165,10 @@ enum ExpenseCSV {
               isOurs || priority == 0 || ExpenseDraft.priorities.contains(where: { Double($0) == priority })
         else { throw RowProblem.csvPriority }
         let category = value(.category)
+        let hasNoCategory = category.isEmpty || ExpenseModel.isNoCategory(category)
         return ExpenseModel(
             name: name, type: type.intValue, amount: inCents(amount), note: value(.note), date: date,
-            category: category.isEmpty ? NO_CATEGORY : category, discretionaryValue: priority
+            category: hasNoCategory ? NO_CATEGORY : category, discretionaryValue: priority
         )
     }
 

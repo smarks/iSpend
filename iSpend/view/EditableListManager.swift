@@ -107,6 +107,10 @@ struct EditableListRow: View {
     }
 
     private func saveChanges() {
+        // A category cannot take the name for having none.
+        if item.type == CATEGORY, ExpenseModel.isNoCategory(editedText.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            editedText = item.text
+        }
         if editedText != item.text {
             item.text = editedText
             modelContext.saveNow()

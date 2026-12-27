@@ -35,7 +35,7 @@ struct ExpenseDraft: Equatable {
     }
 
     var canSave: Bool {
-        !name.isEmpty && amount.amount != nil
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && amount.amount != nil
     }
 
     /// Sets the priority, and with it the group the expense belongs to.

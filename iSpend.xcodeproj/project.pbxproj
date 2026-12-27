@@ -49,6 +49,9 @@
 		A5B0A2012FE0000001050105 /* Version1DataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F0A2012FE0000001050105 /* Version1DataTests.swift */; };
 		A5B0A3012FE0000001050105 /* UpdateUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F0A3012FE0000001050105 /* UpdateUITests.swift */; };
 		A5B0A4012FE0000001050105 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A5F0A4012FE0000001050105 /* PrivacyInfo.xcprivacy */; };
+		74B0A1012FE0000000740074 /* ExpenseCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F0A1012FE0000000740074 /* ExpenseCSV.swift */; };
+		74B0A2012FE0000000740074 /* ExpenseCSVTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F0A2012FE0000000740074 /* ExpenseCSVTests.swift */; };
+		74B0A3012FE0000000740074 /* ImportExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F0A3012FE0000000740074 /* ImportExportUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -123,6 +126,9 @@
 		A5F0A2012FE0000001050105 /* Version1DataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Version1DataTests.swift; sourceTree = "<group>"; };
 		A5F0A3012FE0000001050105 /* UpdateUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateUITests.swift; sourceTree = "<group>"; };
 		A5F0A4012FE0000001050105 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		74F0A1012FE0000000740074 /* ExpenseCSV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCSV.swift; sourceTree = "<group>"; };
+		74F0A2012FE0000000740074 /* ExpenseCSVTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCSVTests.swift; sourceTree = "<group>"; };
+		74F0A3012FE0000000740074 /* ImportExportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportExportUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -161,6 +167,7 @@
 				71F0A2012FE0000000710071 /* ExpenseDraft.swift */,
 				71F0A1012FE0000000710071 /* DataStore.swift */,
 				A5F0A1012FE0000001050105 /* Version1Data.swift */,
+				74F0A1012FE0000000740074 /* ExpenseCSV.swift */,
 			);
 			path = model;
 			sourceTree = "<group>";
@@ -206,6 +213,7 @@
 				68F0A4012FE0000000680068 /* MoneyEntryTests.swift */,
 				71F0A6012FE0000000710071 /* EditingTests.swift */,
 				A5F0A2012FE0000001050105 /* Version1DataTests.swift */,
+				74F0A2012FE0000000740074 /* ExpenseCSVTests.swift */,
 			);
 			path = tests;
 			sourceTree = "<group>";
@@ -218,6 +226,7 @@
 				71F0A8012FE0000000710071 /* ISpendUITestCase.swift */,
 				71F0A7012FE0000000710071 /* EditingUITests.swift */,
 				A5F0A3012FE0000001050105 /* UpdateUITests.swift */,
+				74F0A3012FE0000000740074 /* ImportExportUITests.swift */,
 				2270D4F52B9B8E4A004D26B8 /* iSpendUITestsLaunchTests.swift */,
 			);
 			path = iSpendUITests;
@@ -413,6 +422,7 @@
 				71B0A8012FE0000000710071 /* ISpendUITestCase.swift in Sources */,
 				71B0A7012FE0000000710071 /* EditingUITests.swift in Sources */,
 				A5B0A3012FE0000001050105 /* UpdateUITests.swift in Sources */,
+				74B0A3012FE0000000740074 /* ImportExportUITests.swift in Sources */,
 				2270D4F62B9B8E4A004D26B8 /* iSpendUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -426,6 +436,7 @@
 				68B0A4012FE0000000680068 /* MoneyEntryTests.swift in Sources */,
 				71B0A6012FE0000000710071 /* EditingTests.swift in Sources */,
 				A5B0A2012FE0000001050105 /* Version1DataTests.swift in Sources */,
+				74B0A2012FE0000000740074 /* ExpenseCSVTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -440,6 +451,7 @@
 				71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */,
 				71B0A1012FE0000000710071 /* DataStore.swift in Sources */,
 				A5B0A1012FE0000001050105 /* Version1Data.swift in Sources */,
+				74B0A1012FE0000000740074 /* ExpenseCSV.swift in Sources */,
 				2258BCFA2E7B63740093F84B /* Constants.swift in Sources */,
 				2276FDEE2A70526300E0B60F /* FormatStyle-LocalCurrency.swift in Sources */,
 				22D206FE2C7DF7410059DB2A /* EditableListItemModel.swift in Sources */,

@@ -128,7 +128,7 @@ struct AllOrNothingTests {
     @Test("Importing in place of the stored expenses")
     func importReplaces() throws {
         let context = try store(ExpenseModel(name: "Coffee", amount: 4.5))
-        let count = try DataStore.importExpenses([ExpenseModel(name: "Tea", amount: 3)], replacing: true, in: context)
+        let count = try DataStore.importExpenses(.init(expenses: [ExpenseModel(name: "Tea", amount: 3)]), replacing: true, in: context)
         #expect(count == (1, 0))
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.name) == ["Tea"])
     }
@@ -138,7 +138,7 @@ struct AllOrNothingTests {
         let date = Date()
         let context = try store(ExpenseModel(name: "Coffee", amount: 4.5, date: date))
         let count = try DataStore.importExpenses(
-            [ExpenseModel(name: "Coffee", amount: 4.5, date: date), ExpenseModel(name: "Tea", amount: 3)],
+            .init(expenses: [ExpenseModel(name: "Coffee", amount: 4.5, date: date), ExpenseModel(name: "Tea", amount: 3)]),
             replacing: false, in: context
         )
         #expect(count == (1, 1))
@@ -150,7 +150,7 @@ struct AllOrNothingTests {
         let date = Date()
         let coffees = ["morning", "afternoon"].map { ExpenseModel(name: "Coffee", amount: 4.5, note: $0, date: date) }
         let context = try store(ExpenseModel(name: "Coffee", amount: 4.5, note: storedNote, date: date))
-        let count = try DataStore.importExpenses(coffees, replacing: false, in: context)
+        let count = try DataStore.importExpenses(.init(expenses: coffees), replacing: false, in: context)
         #expect(count == (1, 1))
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.note).sorted() == ["afternoon", "morning"])
     }

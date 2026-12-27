@@ -10,8 +10,14 @@ struct DataManagementView: View {
     var expenses: [ExpenseModel]
 
     // Export
+    #if targetEnvironment(macCatalyst)
+    @State private var showFileExporter = false
+    @State private var exportDocument: CSVDocument?
+    #else
     @State private var showShareSheet = false
     @State private var exportURL: URL?
+    #endif
+    @State private var showCopiedAlert = false
 
     // Resets
     @State private var showExpenseResetConfirm = false
@@ -20,8 +26,7 @@ struct DataManagementView: View {
 
     // Import
     @State private var showFileImporter = false
-    @State private var pendingImportExpenses: [ExpenseModel] = []
-    @State private var pendingFailedRows = 0
+    @State private var pendingImport = ExpenseCSV.Import()
     @State private var showImportOptions = false
     @State private var importResultMessage = ""
     @State private var showImportResultAlert = false
@@ -54,6 +59,12 @@ struct DataManagementView: View {
                             exportData()
                         } label: {
                             Label("Export \(expenses.count) record(s)", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            UIPasteboard.general.string = ExpenseCSV.text(for: expenses)
+                            showCopiedAlert = true
+                        } label: {
+                            Label("Copy as CSV", systemImage: "doc.on.doc")
                         }
                     }
                 }
@@ -96,12 +107,25 @@ struct DataManagementView: View {
                     reset(DataStore.resetCategoriesAndReflections)
                 }
             }
-            .sheet(isPresented: $showShareSheet) {
+            #if targetEnvironment(macCatalyst)
+            // The share sheet stays blank inside a sheet on the Mac.
+            .fileExporter(
+                isPresented: $showFileExporter,
+                document: exportDocument,
+                contentType: .commaSeparatedText,
+                defaultFilename: Self.exportName(on: Date())
+            ) { result in
+                exportDocument = nil
+                if case .failure(let error) = result { showExportError(error) }
+            }
+            #else
+            .sheet(isPresented: $showShareSheet, onDismiss: deleteExportedFile) {
                 if let url = exportURL {
                     ActivityShareSheet(items: [url])
                         .ignoresSafeArea()
                 }
             }
+            #endif
             .fileImporter(
                 isPresented: $showFileImporter,
                 allowedContentTypes: [.commaSeparatedText, .plainText],
@@ -110,18 +134,25 @@ struct DataManagementView: View {
                 importFromFile(result: result)
             }
             .confirmationDialog(
-                "Import \(pendingImportExpenses.count) record(s)?",
+                "Import \(pendingImport.expenses.count) record(s)?",
                 isPresented: $showImportOptions,
                 titleVisibility: .visible
             ) {
-                Button("Replace all existing data") {
-                    performImport(replace: true)
-                }
-                Button("Merge (skip duplicates)") {
+                Button("Merge") {
                     performImport(replace: false)
                 }
+                if pendingImport.failures.isEmpty {
+                    Button("Replace all existing data", role: .destructive) {
+                        performImport(replace: true)
+                    }
+                }
             } message: {
-                Text("Replace deletes all current expenses first. Merge keeps existing data and skips duplicates (matched by name, date, and amount).")
+                Text(importExplanation)
+            }
+            .alert("Copied", isPresented: $showCopiedAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(Message.copied.text())
             }
             .alert("Import Complete", isPresented: $showImportResultAlert) {
                 Button("OK", role: .cancel) {}
@@ -138,35 +169,51 @@ struct DataManagementView: View {
 
     // MARK: - Export
 
+    private func showExportError(_ error: Error) {
+        errorMessage = Message.exportFailed.text(error.localizedDescription)
+        showErrorAlert = true
+    }
+
+    #if targetEnvironment(macCatalyst)
     private func exportData() {
-        let csv = generateCSV(from: expenses)
-        // Copy to clipboard so Import from Clipboard works immediately after
-        UIPasteboard.general.setValue(csv, forPasteboardType: UTType.commaSeparatedText.identifier)
-        UIPasteboard.general.string = csv
+        exportDocument = CSVDocument(text: ExpenseCSV.text(for: expenses))
+        showFileExporter = true
+    }
+    #else
+    private func exportData() {
         do {
-            exportURL = try makeCSVExportURL(csv: csv)
+            deleteExportedFile()
+            let url = FileManager.default.temporaryDirectory.appending(path: Self.exportName(on: Date()))
+            try ExpenseCSV.text(for: expenses).write(to: url, atomically: true, encoding: .utf8)
+            exportURL = url
             showShareSheet = true
         } catch {
-            errorMessage = "Export failed: \(error.localizedDescription)"
-            showErrorAlert = true
+            showExportError(error)
         }
     }
 
-    /// Writes CSV to a dated temp file and returns its URL for the share sheet.
-    private func makeCSVExportURL(csv: String) throws -> URL {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ispend-\(formatter.string(from: Date())).csv")
-        try csv.write(to: url, atomically: true, encoding: .utf8)
-        return url
+    /// The history must not stay behind in a temporary folder once it is shared.
+    private func deleteExportedFile() {
+        guard let url = exportURL else { return }
+        exportURL = nil
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            print("Could not delete the exported file: \(error)")
+        }
+    }
+    #endif
+
+    /// The same in every region, whatever its calendar.
+    static func exportName(on date: Date) -> String {
+        "ispend-\(date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())).csv"
     }
 
     // MARK: - Import
 
     private func importFromClipboard() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else {
-            errorMessage = "No text found on the clipboard."
+            errorMessage = Message.clipboardEmpty.text()
             showErrorAlert = true
             return
         }
@@ -178,48 +225,87 @@ struct DataManagementView: View {
         case .success(let urls):
             guard let url = urls.first else { return }
             guard url.startAccessingSecurityScopedResource() else {
-                errorMessage = "Could not access the selected file."
+                errorMessage = Message.fileNoAccess.text()
                 showErrorAlert = true
                 return
             }
             defer { url.stopAccessingSecurityScopedResource() }
-            guard let content = try? String(contentsOf: url, encoding: .utf8) else {
-                errorMessage = "Could not read the file. Make sure it's a plain-text CSV."
+            do {
+                guard let content = Self.text(from: try Data(contentsOf: url)) else {
+                    errorMessage = Message.csvEncoding.text()
+                    showErrorAlert = true
+                    return
+                }
+                processImportContent(content)
+            } catch {
+                errorMessage = Message.fileUnreadable.text(error.localizedDescription)
                 showErrorAlert = true
-                return
             }
-            processImportContent(content)
         case .failure(let error):
-            errorMessage = "File import failed: \(error.localizedDescription)"
+            errorMessage = Message.fileImportFailed.text(error.localizedDescription)
             showErrorAlert = true
         }
+    }
+
+    /// Reads UTF-8, and the UTF-16 that some spreadsheets save.
+    static func text(from data: Data) -> String? {
+        let isUTF16 = data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
+        return String(data: data, encoding: isUTF16 ? .utf16 : .utf8)
     }
 
     private func processImportContent(_ content: String) {
-        let (parsed, failedRows) = parseCSV(content)
-        guard !parsed.isEmpty else {
-            errorMessage = failedRows > 0
-                ? "No valid expense data found. \(failedRows) row(s) could not be parsed."
-                : "No expense data found."
+        do {
+            pendingImport = try ExpenseCSV.read(content)
+        } catch let problem as ExpenseCSV.FileProblem {
+            errorMessage = Message.text(forKey: problem.rawValue)
+            showErrorAlert = true
+            return
+        } catch {
+            errorMessage = error.localizedDescription
             showErrorAlert = true
             return
         }
-        pendingImportExpenses = parsed
-        pendingFailedRows = failedRows
+        guard !pendingImport.expenses.isEmpty else {
+            errorMessage = ([Message.csvNoExpenses.text()] + failureLines).joined(separator: "\n")
+            showErrorAlert = true
+            return
+        }
         showImportOptions = true
     }
 
+    /// The rows that could not be read, and why.
+    private var failureLines: [String] {
+        let shownRows = 3
+        let failures = pendingImport.failures
+        guard !failures.isEmpty else { return [] }
+        return [Message.csvFailedRows.text(failures.count)]
+            + failures.prefix(shownRows).map {
+                Message.csvFailedRow.text($0.row, Message.text(forKey: $0.problem.rawValue))
+            }
+            + (failures.count > shownRows ? [Message.csvMoreRows.text(failures.count - shownRows)] : [])
+    }
+
+    private var importExplanation: String {
+        var lines = failureLines
+        if let assumed = pendingImport.assumedDate {
+            lines.append(Message.csvAssumedDate.text(
+                assumed.text, assumed.date.formatted(date: .long, time: .omitted)
+            ))
+        }
+        lines.append(Message.csvMerge.text())
+        lines.append(pendingImport.failures.isEmpty ? Message.csvReplace.text() : Message.csvNoReplace.text())
+        return lines.joined(separator: "\n")
+    }
+
     private func performImport(replace: Bool) {
-        let failedRows = pendingFailedRows
-        let expenses = pendingImportExpenses
-        pendingImportExpenses = []
-        pendingFailedRows = 0
+        let file = pendingImport
+        pendingImport = ExpenseCSV.Import()
         do {
-            let count = try DataStore.importExpenses(expenses, replacing: replace, in: modelContext)
-            var message = "\(count.inserted) record(s) imported."
-            if count.skipped > 0 { message += " \(count.skipped) duplicate(s) skipped." }
-            if failedRows > 0 { message += " \(failedRows) row(s) could not be parsed." }
-            importResultMessage = message
+            let count = try DataStore.importExpenses(file, replacing: replace, in: modelContext)
+            var lines = [Message.importedCount.text(count.inserted)]
+            if count.skipped > 0 { lines.append(Message.importSkipped.text(count.skipped)) }
+            if !file.failures.isEmpty { lines.append(Message.csvFailedRows.text(file.failures.count)) }
+            importResultMessage = lines.joined(separator: "\n")
             showImportResultAlert = true
         } catch {
             errorMessage = Message.importFailed.text(error.localizedDescription)
@@ -239,9 +325,33 @@ struct DataManagementView: View {
         }
     }
 
-    // generateCSV and parseCSV are defined in Utils.swift as free functions.
 }
 
+#if targetEnvironment(macCatalyst)
+// MARK: - File for the save dialog
+
+private struct CSVDocument: FileDocument {
+    static let readableContentTypes = [UTType.commaSeparatedText]
+
+    let text: String
+
+    init(text: String) {
+        self.text = text
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let contents = configuration.file.regularFileContents,
+              let text = String(data: contents, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.text = text
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+#else
 // MARK: - UIActivityViewController wrapper
 
 private struct ActivityShareSheet: UIViewControllerRepresentable {
@@ -253,3 +363,4 @@ private struct ActivityShareSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+#endif

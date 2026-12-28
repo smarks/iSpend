@@ -182,7 +182,6 @@ struct DataManagementView: View {
     #else
     private func exportData() {
         do {
-            deleteExportedFile()
             let url = FileManager.default.temporaryDirectory.appending(path: Self.exportName(on: Date()))
             try ExpenseCSV.text(for: expenses).write(to: url, atomically: true, encoding: .utf8)
             exportURL = url
@@ -199,7 +198,8 @@ struct DataManagementView: View {
         do {
             try FileManager.default.removeItem(at: url)
         } catch {
-            print("Could not delete the exported file: \(error)")
+            errorMessage = Message.exportNotDeleted.text(error.localizedDescription)
+            showErrorAlert = true
         }
     }
     #endif

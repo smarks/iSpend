@@ -230,7 +230,7 @@ struct StartingDataTests {
     @Test("Without iCloud everything is there at once")
     func notSynced() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: false)
+        let startingData = StartingData(context: context, isSynced: false, problem: AppProblem())
         #expect(!startingData.isWaitingForLists)
         #expect(try texts(CATEGORY, in: context).count == 6)
         #expect(try texts(MEDIATION, in: context).count == 12)
@@ -240,7 +240,7 @@ struct StartingDataTests {
     @Test("Lists that iCloud delivers are kept as they are, in any language")
     func listsArrive() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problem: AppProblem())
         #expect(startingData.isWaitingForLists)
         #expect(try texts(CATEGORY, in: context).isEmpty)
         #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2, "The main screen needs these at once")
@@ -258,7 +258,7 @@ struct StartingDataTests {
     ])
     func nothingArrives(step: StartingData.SyncStep) throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problem: AppProblem())
         startingData.handle(step)
         startingData.handle(step)
         #expect(try texts(CATEGORY, in: context).count == 6)
@@ -268,7 +268,7 @@ struct StartingDataTests {
     @Test("When iCloud says nothing at all, the lists are added after a while", .timeLimit(.minutes(1)))
     func patienceEnds() async throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: .zero)
+        let startingData = StartingData(context: context, isSynced: true, patience: .zero, problem: AppProblem())
         #expect(startingData.isWaitingForLists)
         while startingData.isWaitingForLists { try await Task.sleep(for: .milliseconds(1)) }
         #expect(try texts(CATEGORY, in: context).count == 6)
@@ -277,7 +277,7 @@ struct StartingDataTests {
     @Test("A category typed during the wait joins the starting ones")
     func addingDuringTheWait() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problem: AppProblem())
         startingData.addListsNow()
         #expect(try DataStore.addToList("Pets", type: CATEGORY, in: context) == "Pets")
         #expect(try DataStore.addToList("food", type: CATEGORY, in: context) == "Food")
@@ -288,7 +288,7 @@ struct StartingDataTests {
     @Test("A list emptied later stays empty while the app is open")
     func onlyAddedOnce() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problem: AppProblem())
         startingData.handle(.received)
         for item in try context.fetch(FetchDescriptor<EditableListItem>()) { context.delete(item) }
         startingData.handle(.received)
@@ -299,7 +299,7 @@ struct StartingDataTests {
     func duplicatesGoAtLaunch() throws {
         let context = try makeContext()
         for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
-        _ = StartingData(context: context, isSynced: false)
+        _ = StartingData(context: context, isSynced: false, problem: AppProblem())
         #expect(try texts(CATEGORY, in: context) == ["Food"])
     }
 
@@ -308,7 +308,7 @@ struct StartingDataTests {
         let context = try makeContext()
         for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
         context.insert(EditableListItem(text: "Why now?", type: MEDIATION))
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problem: AppProblem())
         for _ in 1...2 { context.insert(BudgetModel(type: NECESSARY, amount: 0)) }
         #expect(!startingData.isWaitingForLists)
         startingData.handle(.failed)
@@ -440,6 +440,28 @@ struct AllOrNothingTests {
         }
         try context.save()
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.name) == ["Coffee"])
+    }
+
+    @Test("Deleting takes only what was asked for, at once")
+    func deletes() throws {
+        let coffee = ExpenseModel(name: "Coffee", amount: 4.5)
+        let context = try store(coffee)
+        context.insert(ExpenseModel(name: "Tea", amount: 3))
+        try DataStore.delete([coffee], in: context)
+        #expect(!context.hasChanges)
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.name) == ["Tea"])
+    }
+
+    @Test("Of several problems, the first stays until it is read")
+    @MainActor
+    func firstProblemStays() {
+        let problem = AppProblem()
+        problem.report("first")
+        problem.report("second")
+        #expect(problem.text == "first")
+        problem.text = nil
+        problem.report("third")
+        #expect(problem.text == "third")
     }
 
     @Test("Importing in place of the stored expenses")

@@ -33,12 +33,11 @@ enum ExpenseEditorTarget: Identifiable {
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    /// What went wrong before this screen, or nil once it has been read. Shared
-    /// by every window, so it is told once.
-    @Binding var startupProblem: String?
+    @Bindable private var problem: AppProblem
+    @State private var deleteProblem: String?
 
-    init(startupProblem: Binding<String?>) {
-        _startupProblem = startupProblem
+    init(problem: AppProblem) {
+        self.problem = problem
     }
 
     @Query(filter: #Predicate<ExpenseModel> { expense in expense.typeMap == NECESSARY }, sort: [SortDescriptor(\ExpenseModel.date)])
@@ -187,14 +186,11 @@ struct ContentView: View {
                 do {
                     try DataStore.addMissingBudgets(in: modelContext)
                 } catch {
-                    print("Could not add the missing budgets: \(error)")
+                    problem.report(Message.startingDataFailed.text(error.localizedDescription))
                 }
             }
-            .alert("Error", isPresented: .constant(startupProblem != nil), presenting: startupProblem) { _ in
-                Button("OK", role: .cancel) { startupProblem = nil }
-            } message: { problem in
-                Text(problem)
-            }
+            .alert(problem: $problem.text, canShow: editorTarget == nil && !showingSettings)
+            .alert(problem: $deleteProblem)
             .sheet(item: $editorTarget) { target in
                 ExpenseModelViewEditor(target: target)
                     .environment(\.modelContext, modelContext)
@@ -229,10 +225,11 @@ struct ContentView: View {
     }
 
     private func delete(from expenses: [ExpenseModel], at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(expenses[index])
+        do {
+            try DataStore.delete(offsets.map { expenses[$0] }, in: modelContext)
+        } catch {
+            deleteProblem = Message.deleteFailed.text(error.localizedDescription)
         }
-        modelContext.saveNow()
     }
 }
 

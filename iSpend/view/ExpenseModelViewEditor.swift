@@ -24,8 +24,7 @@ struct ExpenseModelViewEditor: View {
     private let expenseID: PersistentIdentifier?
     /// Done was pressed. A second press must not add a new expense twice.
     @State private var hasSaved = false
-    @State private var saveProblem = ""
-    @State private var isShowingSaveProblem = false
+    @State private var saveProblem: String?
     @State private var isAskingBeforeSaving = false
     @State private var draft: ExpenseDraft
     @State private var original: ExpenseDraft
@@ -105,7 +104,6 @@ struct ExpenseModelViewEditor: View {
                 }
             } catch {
                 saveProblem = Message.listSaveFailed.text(error.localizedDescription)
-                isShowingSaveProblem = true
                 return false
             }
             draft.category = category
@@ -284,11 +282,7 @@ struct ExpenseModelViewEditor: View {
             }
         }
         .interactiveDismissDisabled(hasChanges)
-        .alert("Error", isPresented: $isShowingSaveProblem) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(saveProblem)
-        }
+        .alert(problem: $saveProblem)
         .alert(Text(questionBeforeSaving ?? ""), isPresented: $isAskingBeforeSaving) {
             Button("Save") { saveActivity() }
             Button("Keep Editing", role: .cancel) {}
@@ -310,7 +304,6 @@ struct ExpenseModelViewEditor: View {
         } catch {
             hasSaved = false
             saveProblem = Message.saveFailed.text(error.localizedDescription)
-            isShowingSaveProblem = true
         }
     }
 }

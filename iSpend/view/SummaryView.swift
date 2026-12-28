@@ -13,8 +13,9 @@ struct SummaryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let expenses: [ExpenseModel]
-    @Bindable var budget: BudgetModel
+    let budget: BudgetModel
     @State private var isEditingBudget = false
+    @State private var saveProblem: String?
 
     var totalExpenses: Double {
         expenses.reduce(0) { $0 + $1.amount }
@@ -97,7 +98,7 @@ struct SummaryView: View {
         .sheet(isPresented: $isEditingBudget) {
             BudgetAmountEditor(budget: budget)
         }
-        .onChange(of: budget.periodMap) { modelContext.saveNow() }
+        .alert(problem: $saveProblem)
     }
 
     /// Side by side, or stacked when a third of the width is too little to read.
@@ -112,8 +113,21 @@ struct SummaryView: View {
             .oneLine()
     }
 
+    /// Stored as soon as it is picked.
+    private var period: Binding<Int> {
+        Binding {
+            budget.periodMap
+        } set: { newPeriod in
+            do {
+                try DataStore.allOrNothing(in: modelContext) { budget.periodMap = newPeriod }
+            } catch {
+                saveProblem = Message.budgetPeriodFailed.text(error.localizedDescription)
+            }
+        }
+    }
+
     private var periodMenu: some View {
-        Picker("", selection: $budget.periodMap) {
+        Picker("", selection: period) {
             ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
                 Text(period.label).tag(period.intValue)
             }

@@ -30,9 +30,9 @@ class ISpendUITestCase: XCTestCase {
 
     /// Ends the app at once and starts it again on the same store, so only
     /// what was really saved is still there.
-    func relaunch() {
+    func relaunch(adding arguments: [String] = []) {
         app.terminate()
-        start(["--uitesting"])
+        start(["--uitesting"] + arguments)
     }
 
     private func start(_ arguments: [String]) {

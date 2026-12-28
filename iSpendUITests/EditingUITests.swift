@@ -192,6 +192,64 @@ final class EditingUITests: ISpendUITestCase {
         app.buttons["Categories"].tap()
     }
 
+    func testFailedSavesAreSaidAndLoseNothing() {
+        launch()
+        addExpense(named: "Coffee", amount: "4.50")
+        XCTAssertTrue(expenseRow(named: "Coffee").exists)
+        relaunch(adding: ["--uitesting-failing"])
+
+        expenseRow(named: "Coffee").swipeLeft()
+        app.buttons["Delete"].tap()
+        dismissError(starting: "Nothing was deleted")
+        XCTAssertTrue(expenseRow(named: "Coffee").isHittable)
+
+        app.buttons["Monthly"].firstMatch.tap()
+        app.buttons["Weekly"].tap()
+        dismissError(starting: "The budget period could not be changed")
+        XCTAssertTrue(app.buttons["Monthly"].firstMatch.waitForExistence(timeout: 5))
+
+        budgetButton(showing: "$0.00").tap()
+        let field = app.textFields["money-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        replaceText(in: field, with: "400")
+        app.navigationBars["Edit Budget"].buttons["Save"].tap()
+        dismissError(starting: "The budget could not be saved")
+        XCTAssertEqual(field.value as? String, "400", "What was typed stays")
+        discardChanges()
+        XCTAssertTrue(budgetButton(showing: "$0.00").waitForExistence(timeout: 5))
+
+        openSettings("Budgets")
+        let fields = app.textFields.matching(identifier: "money-field")
+        XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 5))
+        replaceText(in: fields.firstMatch, with: "300")
+        app.navigationBars["Set Budgets"].buttons["Save"].tap()
+        dismissError(starting: "The budget could not be saved")
+        XCTAssertEqual(fields.firstMatch.value as? String, "300", "What was typed stays")
+        discardChanges()
+
+        app.buttons["Categories"].tap()
+        XCTAssertTrue(listField("Food").waitForExistence(timeout: 5))
+        listField("Food").swipeLeft()
+        app.buttons["Delete"].tap()
+        dismissError(starting: "Nothing was deleted")
+        XCTAssertTrue(listField("Food").isHittable)
+    }
+
+    func testDataThatWillNotBeKeptIsSaidAtLaunch() {
+        launch(adding: ["--uitesting-in-memory"])
+        dismissError(starting: "Your saved data could not be opened")
+        addExpense(named: "Coffee", amount: "4.50")
+        XCTAssertTrue(expenseRow(named: "Coffee").exists)
+    }
+
+    private func dismissError(starting text: String) {
+        let alert = app.alerts["Error"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), text)
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch.exists, text)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
     func testBudgetSetAfterResetSurvivesARelaunch() {
         launch()
         setBudget("400")

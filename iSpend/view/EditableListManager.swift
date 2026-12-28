@@ -61,11 +61,7 @@ struct EditableListManager: View {
                 }
             }
             .environment(\.editMode, $editMode)
-            .alert("Error", isPresented: .constant(saveProblem != nil), presenting: saveProblem) { _ in
-                Button("OK", role: .cancel) { saveProblem = nil }
-            } message: { problem in
-                Text(problem)
-            }
+            .alert(problem: $saveProblem)
         }
     }
 
@@ -90,10 +86,11 @@ struct EditableListManager: View {
     }
 
     private func deleteItems(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(items[index])
+        do {
+            try DataStore.delete(offsets.map { items[$0] }, in: modelContext)
+        } catch {
+            saveProblem = Message.deleteFailed.text(error.localizedDescription)
         }
-        modelContext.saveNow()
     }
 }
 

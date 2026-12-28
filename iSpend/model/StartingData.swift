@@ -23,14 +23,18 @@ final class StartingData {
     nonisolated static let patience: Duration = .seconds(10)
 
     private let context: ModelContext
+    private let problem: AppProblem
     /// The lists were empty at launch and iCloud may still deliver them.
     private(set) var isWaitingForLists = false
     private var timeout: Task<Void, Never>?
     private var observer: (any NSObjectProtocol)?
 
     /// - Parameter isSynced: Whether iCloud can add to the store of `context`.
-    init(context: ModelContext, isSynced: Bool, patience: Duration = StartingData.patience) {
+    init(
+        context: ModelContext, isSynced: Bool, patience: Duration = StartingData.patience, problem: AppProblem
+    ) {
         self.context = context
+        self.problem = problem
         if isSynced { observeSync() }
         report("add the budgets") { try DataStore.addMissingBudgets(in: context) }
         // Before iCloud has delivered, this store can hold old values, and a merge
@@ -102,6 +106,7 @@ final class StartingData {
             try work()
         } catch {
             print("Could not \(task): \(error)")
+            problem.report(Message.startingDataFailed.text(error.localizedDescription))
         }
     }
 }

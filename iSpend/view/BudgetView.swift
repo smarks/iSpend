@@ -12,6 +12,7 @@ import SwiftUI
 struct BudgetsView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
+    @State private var saveProblem: String?
 
     private let necessaryBudget: BudgetModel
     private let discretionaryBudget: BudgetModel
@@ -48,17 +49,26 @@ struct BudgetsView: View {
                     CancelEditingButton(hasChanges: hasChanges) { dismiss() }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
-                        necessary.apply(to: necessaryBudget, original: originalNecessary)
-                        discretionary.apply(to: discretionaryBudget, original: originalDiscretionary)
-                        modelContext.saveNow()
-                        dismiss()
-                    }
+                    Button("Save", action: save)
                     .disabled(!necessary.canSave || !discretionary.canSave)
                 }
             }
         }
         .interactiveDismissDisabled(hasChanges)
+        .alert(problem: $saveProblem)
+    }
+
+    /// Closes the screen only once the budgets are stored.
+    private func save() {
+        do {
+            try DataStore.allOrNothing(in: modelContext) {
+                necessary.apply(to: necessaryBudget, original: originalNecessary)
+                discretionary.apply(to: discretionaryBudget, original: originalDiscretionary)
+            }
+            dismiss()
+        } catch {
+            saveProblem = Message.budgetSaveFailed.text(error.localizedDescription)
+        }
     }
 }
 
@@ -95,6 +105,7 @@ private struct BudgetFields: View {
 struct BudgetAmountEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @State private var saveProblem: String?
 
     private let budget: BudgetModel
     @State private var draft: BudgetDraft
@@ -122,16 +133,23 @@ struct BudgetAmountEditor: View {
                     CancelEditingButton(hasChanges: draft != original) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        draft.apply(to: budget, original: original)
-                        modelContext.saveNow()
-                        dismiss()
-                    }
+                    Button("Save", action: save)
                     .disabled(draft.amount.amount == nil)
                 }
             }
         }
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(draft != original)
+        .alert(problem: $saveProblem)
+    }
+
+    /// Closes the screen only once the budget is stored.
+    private func save() {
+        do {
+            try DataStore.allOrNothing(in: modelContext) { draft.apply(to: budget, original: original) }
+            dismiss()
+        } catch {
+            saveProblem = Message.budgetSaveFailed.text(error.localizedDescription)
+        }
     }
 }

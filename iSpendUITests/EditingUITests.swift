@@ -352,7 +352,7 @@ final class EditingUITests: ISpendUITestCase {
     func testSettingsShowTheLastSyncAndWhatWentWrong() {
         launch(adding: ["--uitesting-synced"])
         app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
-        let nothingYet = app.staticTexts["Nothing has synced on this device yet"]
+        let nothingYet = app.staticTexts["No sync has been recorded on this device yet"]
         XCTAssertTrue(nothingYet.waitForExistence(timeout: 5))
         let lastSync = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last sync:'")).firstMatch
         XCTAssertFalse(lastSync.exists)

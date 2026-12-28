@@ -1088,19 +1088,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing has synced on this device yet"
+            "value": "No sync has been recorded on this device yet"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien n’a encore été synchronisé sur cet appareil"
+            "value": "Aucune synchronisation n’a encore été enregistrée sur cet appareil"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía no se ha sincronizado nada en este dispositivo"
+            "value": "Todavía no se ha registrado ninguna sincronización en este dispositivo"
           }
         }
       }

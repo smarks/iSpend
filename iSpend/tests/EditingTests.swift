@@ -733,9 +733,13 @@ struct AboutTests {
 
 @Suite("Sync status")
 @MainActor
-struct SyncStatusTests {
+final class SyncStatusTests {
+    private let suiteName = "sync-status-\(UUID().uuidString)"
+
+    deinit { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+
     private func makeDefaults() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: "sync-status-\(UUID().uuidString)"))
+        try #require(UserDefaults(suiteName: suiteName))
     }
 
     private func makeStatus(isSynced: Bool = true, account: SyncStatus.Account = .available) throws -> SyncStatus {
@@ -765,6 +769,42 @@ struct SyncStatusTests {
         #expect(status.text == Message.syncStorageFull.text())
         status.record(.export, endedAt: .now, succeeded: true)
         #expect(!status.hasProblem && status.text == Message.syncOn.text())
+    }
+
+    @Test("iCloud is not called unreachable once anything has reached it")
+    func reachedAgain() throws {
+        let status = try makeStatus()
+        status.record(.export, endedAt: .now, succeeded: false, error: CKError(.networkFailure))
+        #expect(status.text == Message.syncUnreachable.text())
+        status.record(.import, endedAt: .now, succeeded: true)
+        #expect(!status.hasProblem && status.text == Message.syncOn.text())
+    }
+
+    @Test("Of several problems, the one that keeps others from being solved is said first")
+    func severalProblems() throws {
+        let status = try makeStatus()
+        status.record(.import, endedAt: .now, succeeded: false, error: CKError(.networkFailure))
+        #expect(status.text == Message.syncUnreachable.text())
+        status.record(.export, endedAt: .now, succeeded: false, error: CKError(.quotaExceeded))
+        #expect(status.text == Message.syncStorageFull.text())
+        status.record(.setup, endedAt: .now, succeeded: false, error: CKError(.accountTemporarilyUnavailable))
+        #expect(status.text == Message.syncSignIn.text())
+    }
+
+    @Test("Each state of the account is said as it is", arguments: [
+        (CKAccountStatus.available, Message.syncNotYet), (.temporarilyUnavailable, .syncSignIn),
+        (.noAccount, .syncOff), (.restricted, .syncOff), (.couldNotDetermine, .syncOff)
+    ])
+    func accounts(state: CKAccountStatus, message: Message) throws {
+        let status = try makeStatus(account: SyncStatus.Account(state))
+        #expect(status.text == message.text())
+        #expect(status.isAvailable == (state == .available))
+    }
+
+    @Test("An account that is not known yet is not called off")
+    func accountNotKnown() throws {
+        #expect(try makeStatus(account: .checking).text == Message.syncChecking.text())
+        #expect(try makeStatus(account: .unknown(problem: "No answer.")).text == Message.syncError.text("No answer."))
     }
 
     @Test("A setup problem is over once anything is sent or received")

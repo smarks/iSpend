@@ -20,6 +20,9 @@ struct iSpendApp: App {
     init() {
         let (container, openingProblem) = DataStore.makeContainer()
         sharedModelContainer = container
+        // First, so that it misses nothing iCloud reports.
+        var syncStatus = SyncStatus(isSynced: container.isSynced, defaults: DataStore.defaults)
+        syncStatus.follow()
         let context = container.mainContext
         let problems = AppProblems()
         let isStoreKept = container.isKept
@@ -41,8 +44,6 @@ struct iSpendApp: App {
             isSynced: container.isSynced,
             problems: problems
         )
-        var syncStatus = SyncStatus(isSynced: container.isSynced, defaults: DataStore.defaults)
-        syncStatus.follow()
         #if DEBUG
         startingData.obeyUITests()
         syncStatus = SyncStatus.forUITests() ?? syncStatus

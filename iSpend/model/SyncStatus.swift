@@ -14,8 +14,34 @@ final class SyncStatus {
     enum Account: Equatable {
         case checking
         case available
+        /// Signed in, but iCloud does not accept the account as it is.
+        case notReady
         case unavailable
         case unknown(problem: String)
+
+        init(_ status: CKAccountStatus) {
+            switch status {
+            case .available: self = .available
+            case .temporarilyUnavailable: self = .notReady
+            default: self = .unavailable
+            }
+        }
+    }
+
+    private enum Problem: Equatable {
+        case storageFull
+        case signIn
+        case unreachable
+        case other(String)
+
+        var text: String {
+            switch self {
+            case .storageFull: return Message.syncStorageFull.text()
+            case .signIn: return Message.syncSignIn.text()
+            case .unreachable: return Message.syncUnreachable.text()
+            case .other(let detail): return Message.syncFailed.text(detail)
+            }
+        }
     }
 
     typealias Step = NSPersistentCloudKitContainer.EventType
@@ -28,7 +54,7 @@ final class SyncStatus {
     /// When something was last sent or received without a problem.
     private(set) var lastSync: Date?
     /// What went wrong the last time, for each step that has not worked since.
-    private var problems: [Step: String] = [:]
+    private var problems: [Step: Problem] = [:]
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
 
@@ -50,10 +76,12 @@ final class SyncStatus {
     func record(_ step: Step, endedAt end: Date?, succeeded: Bool, error: (any Error)? = nil) {
         guard let end else { return }
         guard succeeded else {
-            problems[step] = Self.text(for: error)
+            problems[step] = Self.problem(for: error)
             return
         }
         problems[step] = nil
+        // Whatever worked, iCloud was reached.
+        problems = problems.filter { $0.value != .unreachable }
         guard step != .setup else { return }
         // Nothing is sent or received unless the setup worked.
         problems[.setup] = nil
@@ -65,7 +93,7 @@ final class SyncStatus {
         // An account says nothing about a store that is not synced.
         guard isSynced else { return }
         do {
-            account = try await CKContainer.default().accountStatus() == .available ? .available : .unavailable
+            account = Account(try await CKContainer.default().accountStatus())
         } catch {
             account = .unknown(problem: error.localizedDescription)
         }
@@ -79,27 +107,27 @@ final class SyncStatus {
         guard isSynced else { return Message.syncOff.text() }
         switch account {
         case .checking: return Message.syncChecking.text()
+        case .notReady: return Message.syncSignIn.text()
         case .unavailable: return Message.syncOff.text()
         case .unknown(let problem): return Message.syncError.text(problem)
         case .available:
-            if let problem = problems[.setup] ?? problems[.export] ?? problems[.import] { return problem }
+            if let problem = problems[.setup] ?? problems[.export] ?? problems[.import] { return problem.text }
             return (lastSync == nil ? Message.syncNotYet : Message.syncOn).text()
         }
     }
 
     // MARK: - What went wrong
 
-    private static func text(for error: (any Error)?) -> String {
-        guard let error else { return Message.syncFailed.text("") }
+    private static func problem(for error: (any Error)?) -> Problem {
+        guard let error else { return .other("") }
         let codes = cloudKitCodes(in: error as NSError)
-        if codes.contains(.quotaExceeded) { return Message.syncStorageFull.text() }
-        if codes.contains(.notAuthenticated) { return Message.syncSignIn.text() }
+        if codes.contains(.quotaExceeded) { return .storageFull }
+        if !codes.isDisjoint(with: [.notAuthenticated, .accountTemporarilyUnavailable]) { return .signIn }
         let passing: Set<CKError.Code> = [
-            .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy,
-            .accountTemporarilyUnavailable
+            .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy
         ]
-        if !codes.isDisjoint(with: passing) { return Message.syncUnreachable.text() }
-        return Message.syncFailed.text(error.localizedDescription)
+        if !codes.isDisjoint(with: passing) { return .unreachable }
+        return .other(error.localizedDescription)
     }
 
     /// The codes of an error and of those inside it. A failed sync can be one

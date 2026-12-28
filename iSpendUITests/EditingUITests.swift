@@ -118,20 +118,78 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertFalse(row(containing: "Coffee").waitForExistence(timeout: 2))
     }
 
-    func testDuplicateCategoryIsMergedAtTheNextLaunch() {
-        launch()
+    /// The store starts with two categories named "Twice", as two devices can make.
+    func testDuplicateCategoryIsMergedAtLaunch() {
+        launch(adding: ["--uitesting-duplicate"])
         openSettings("Categories")
-        let foods = app.textFields.matching(NSPredicate(format: "value == 'Food'"))
-        XCTAssertTrue(foods.firstMatch.waitForExistence(timeout: 5))
-        let transport = app.textFields.matching(NSPredicate(format: "value == 'Transport'")).firstMatch
-        replaceText(in: transport, with: "Food\n")
-        XCTAssertTrue(transport.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(foods.count, 2, "Renaming makes a duplicate, as a second device does")
+        XCTAssertTrue(listField("Twice").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == 'Twice'")).count, 1)
+    }
+
+    private func listField(_ text: String) -> XCUIElement {
+        app.textFields.matching(NSPredicate(format: "value == %@", text)).firstMatch
+    }
+
+    func testRenamingACategoryTakesItsExpensesAlong() {
+        launch()
+        fillNewExpense(named: "Bus", amount: "2.50")
+        let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Category' AND label CONTAINS 'None'")).firstMatch
+        for _ in 1...4 where !picker.isHittable { app.swipeUp() }
+        picker.tap()
+        app.buttons["Transport"].tap()
+        app.navigationBars["Expense Editor"].buttons["Done"].tap()
+        XCTAssertTrue(expenseRow(named: "Bus").label.contains("Transport"))
+
+        openSettings("Categories")
+        let transport = listField("Transport")
+        XCTAssertTrue(transport.waitForExistence(timeout: 5))
+        replaceText(in: transport, with: "food\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        reopenCategories()
+        XCTAssertTrue(listField("Transport").waitForExistence(timeout: 5), "The refused name was not stored")
+        // Done without return first.
+        replaceText(in: listField("Transport"), with: "Travel")
+        reopenCategories()
+        XCTAssertTrue(listField("Travel").waitForExistence(timeout: 5))
 
         relaunch()
+        let label = expenseRow(named: "Bus").label
+        XCTAssertTrue(label.contains("Travel"), label)
+    }
+
+    func testRefusedNameIsKeptOnceItIsFree() {
+        launch()
         openSettings("Categories")
-        XCTAssertTrue(foods.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(foods.count, 1)
+        XCTAssertTrue(listField("Transport").waitForExistence(timeout: 5))
+        replaceText(in: listField("Transport"), with: "food\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        listField("Food").swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(alreadyInList.waitForNonExistence(timeout: 5))
+
+        // Two that wait for the same name: only one can have it.
+        replaceText(in: listField("Shopping"), with: "bills\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        replaceText(in: listField("Other"), with: "bills\n")
+        XCTAssertTrue(app.staticTexts.matching(identifier: alreadyInListText).element(boundBy: 1).waitForExistence(timeout: 5))
+        listField("Bills").swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(listField("Bills").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5), "The second one still waits")
+
+        reopenCategories()
+        XCTAssertTrue(listField("food").waitForExistence(timeout: 5))
+        XCTAssertFalse(listField("Transport").exists)
+        XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == 'bills'")).count, 1)
+    }
+
+    private let alreadyInListText = "This is already in the list."
+    private var alreadyInList: XCUIElement { app.staticTexts[alreadyInListText].firstMatch }
+
+    private func reopenCategories() {
+        app.navigationBars["Categories"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Categories"].waitForNonExistence(timeout: 5))
+        app.buttons["Categories"].tap()
     }
 
     func testBudgetSetAfterResetSurvivesARelaunch() {

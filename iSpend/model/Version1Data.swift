@@ -128,6 +128,8 @@ struct Version1Data {
         for (type, newTexts) in lists {
             let items = FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type })
             var texts = Set(try context.fetch(items).map(\.text))
+            // Old versions listed "None", which now is having no category.
+            if type == CATEGORY { texts.insert(NO_CATEGORY) }
             for text in newTexts where !text.isEmpty && texts.insert(text).inserted {
                 context.insert(EditableListItem(text: text, type: type))
             }

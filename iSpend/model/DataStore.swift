@@ -80,7 +80,15 @@ enum DataStore {
                 }
             }
             let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: [configuration])
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            if arguments.contains("--uitesting-duplicate") {
+                let context = ModelContext(container)
+                for _ in 1...2 { context.insert(EditableListItem(text: "Twice", type: CATEGORY)) }
+                try context.save()
+                let count = try context.fetchCount(FetchDescriptor<EditableListItem>())
+                precondition(count == 2, "The test needs two copies to start with")
+            }
+            return container
         } catch {
             fatalError("Could not open the UI test store: \(error)")
         }
@@ -119,6 +127,40 @@ enum DataStore {
         }
         context.insert(EditableListItem(text: text, type: type))
         return text
+    }
+
+    /// Why `text` cannot be in a list beside `others`, or nil if it can.
+    static func problem(withListText text: String, type: Int, beside others: [String]) -> Message? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return .listTextMissing }
+        if type == CATEGORY, ExpenseModel.isNoCategory(text) { return .listTextNone }
+        let isTaken = others.contains { $0.caseInsensitiveCompare(text) == .orderedSame }
+        return isTaken ? .listTextTaken : nil
+    }
+
+    /// Changes a category or reflection. The expenses in a category, which hold
+    /// its name, go along with it.
+    ///
+    /// - Returns: Whether the list takes the text. What a screen shows can be
+    ///   older than the list, so that is settled here.
+    @discardableResult
+    static func rename(_ item: EditableListItem, to text: String, in context: ModelContext) throws -> Bool {
+        let type = item.type
+        let others = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+            .filter { $0 !== item }.map(\.text)
+        guard problem(withListText: text, type: type, beside: others) == nil else { return false }
+        try allOrNothing(in: context) {
+            let old = item.text
+            item.text = text
+            // Old versions listed "None", which is also what expenses without a
+            // category hold. Those must not get one.
+            guard item.type == CATEGORY, old != NO_CATEGORY else { return }
+            // Compared here since the store takes two spellings of "é" for different.
+            for expense in try context.fetch(FetchDescriptor<ExpenseModel>()) where expense.category == old {
+                expense.category = text
+            }
+        }
+        return true
     }
 
     static func isAnyListEmpty(in context: ModelContext) throws -> Bool {

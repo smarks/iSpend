@@ -62,6 +62,14 @@ final class Version1DataTests {
         try context.fetch(FetchDescriptor<EditableListItem>()).filter { $0.type == MEDIATION }.map(\.text)
     }
 
+    @Test("The None that old versions listed does not become a category")
+    func listedNone() throws {
+        defaults.set(Data(#"["None", "Pets"]"#.utf8), forKey: "Categories")
+        try start()
+        let items = try context.fetch(FetchDescriptor<EditableListItem>())
+        #expect(items.filter { $0.type == CATEGORY }.map(\.text) == ["Pets"])
+    }
+
     @Test("Everything arrives, and the old copy stays")
     func bringsEverything() throws {
         fillDefaults()

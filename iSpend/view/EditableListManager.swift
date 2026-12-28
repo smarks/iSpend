@@ -78,13 +78,11 @@ struct EditableListManager: View {
     /// can say that it failed. A text that is refused is let go, since the
     /// reason stands under it.
     private func finish() {
-        for item in items where unsaved.contains(item) {
-            do {
-                try unsaved.save(item, in: modelContext)
-            } catch {
-                saveProblem = Message.listSaveFailed.text(error.localizedDescription)
-                return
-            }
+        do {
+            try unsaved.save(items, in: modelContext)
+        } catch {
+            saveProblem = Message.listSaveFailed.text(error.localizedDescription)
+            return
         }
         addItem()
         if saveProblem == nil { dismiss() }
@@ -140,6 +138,18 @@ struct UnsavedTexts {
     func contains(_ item: EditableListItem) -> Bool {
         guard let text = texts[item.persistentModelID], let storedText = item.storedText else { return false }
         return text != storedText
+    }
+
+    /// Saves what the list takes, in as many rounds as it needs: one text can
+    /// free the name that another waits for.
+    mutating func save(_ items: [EditableListItem], in context: ModelContext) throws {
+        var waiting = items.filter(contains)
+        var count: Int
+        repeat {
+            count = waiting.count
+            for item in waiting { try save(item, in: context) }
+            waiting = waiting.filter(contains)
+        } while waiting.count < count
     }
 
     /// Keeps the text here if the list refuses it or it cannot be stored.

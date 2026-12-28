@@ -204,6 +204,7 @@ struct ListChangeTests {
         let context = try makeContext()
         let item = EditableListItem(text: "Food", type: CATEGORY)
         context.insert(item)
+        try context.save()
         var unsaved = UnsavedTexts()
         unsaved[item] = "Food "
         try unsaved.save(item, in: context)
@@ -218,6 +219,21 @@ struct ListChangeTests {
         #expect(unsaved[item] == "Meals")
         try unsaved.save(item, in: context)
         #expect(item.text == "Meals" && !unsaved.contains(item))
+        item.text = "Groceries"
+        #expect(unsaved[item] == "Groceries", "What was saved is not typed any more")
+    }
+
+    @Test("Saving all of them lets one have the name that another gives up")
+    func nameGivenUp() throws {
+        let context = try makeContext()
+        let items = ["Food", "Bills", "Pets"].map { EditableListItem(text: $0, type: CATEGORY) }
+        items.forEach(context.insert)
+        try context.save()
+        var unsaved = UnsavedTexts()
+        for (item, text) in zip(items, ["Bills", "Rent", "rent"]) { unsaved[item] = text }
+        try unsaved.save(items, in: context)
+        #expect(items.map(\.text) == ["Bills", "Rent", "Pets"])
+        #expect(items.map(unsaved.contains) == [false, false, true])
     }
 
     @Test("A refused text stays, and one for an item that is gone does not count")

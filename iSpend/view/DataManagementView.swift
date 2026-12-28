@@ -197,6 +197,8 @@ struct DataManagementView: View {
         exportURL = nil
         do {
             try FileManager.default.removeItem(at: url)
+        } catch CocoaError.fileNoSuchFile {
+            // Sharing can move it, and then nothing stays behind.
         } catch {
             errorMessage = Message.exportNotDeleted.text(error.localizedDescription)
             showErrorAlert = true

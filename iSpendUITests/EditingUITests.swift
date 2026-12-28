@@ -3,6 +3,7 @@
 //  iSpendUITests
 //
 
+import notify
 import XCTest
 
 /// Opening, leaving and saving the screens that edit an expense or a budget.
@@ -201,7 +202,7 @@ final class EditingUITests: ISpendUITestCase {
         expenseRow(named: "Coffee").swipeLeft()
         app.buttons["Delete"].tap()
         dismissError(starting: "Nothing was deleted")
-        XCTAssertTrue(expenseRow(named: "Coffee").isHittable)
+        waitUntilHittable(expenseRow(named: "Coffee"))
 
         app.buttons["Monthly"].firstMatch.tap()
         app.buttons["Weekly"].tap()
@@ -232,7 +233,61 @@ final class EditingUITests: ISpendUITestCase {
         listField("Food").swipeLeft()
         app.buttons["Delete"].tap()
         dismissError(starting: "Nothing was deleted")
-        XCTAssertTrue(listField("Food").isHittable)
+        waitUntilHittable(listField("Food"))
+
+        // Done with a row still being typed in: said once, then it lets go.
+        replaceText(in: listField("Food"), with: "Meals")
+        app.navigationBars["Categories"].buttons["Done"].tap()
+        dismissError(starting: "The list could not be saved")
+        XCTAssertTrue(listField("Meals").exists, "What was typed stays")
+        app.navigationBars["Categories"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Categories"].waitForNonExistence(timeout: 5))
+    }
+
+    /// The question before saving is an alert too, and the error comes right after it.
+    func testFailedExpenseStaysInTheEditor() {
+        launch()
+        relaunch(adding: ["--uitesting-failing"])
+        fillNewExpense(named: "Boat", amount: "900")
+        app.buttons["Don't Do It"].tap()
+        let done = app.navigationBars["Expense Editor"].buttons["Done"]
+        for _ in 1...2 {
+            done.tap()
+            let save = app.alerts.buttons["Save"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            save.tap()
+            dismissError(starting: "The expense could not be saved")
+            XCTAssertEqual(app.textFields["Name"].value as? String, "Boat")
+        }
+        discardChanges()
+        XCTAssertTrue(app.navigationBars["iSpend"].waitForExistence(timeout: 5))
+        XCTAssertFalse(row(containing: "Boat").exists)
+    }
+
+    /// Behind each sheet of the main screen in turn.
+    func testProblemWaitsUntilTheSheetIsClosed() {
+        let sheets: [(open: () -> Void, close: () -> Void)] = [
+            ({ self.openNewExpense(named: "Tea") }, { self.discardChanges() }),
+            ({ self.budgetButton(showing: "$").tap() }, { self.app.navigationBars["Edit Budget"].buttons["Cancel"].tap() }),
+            ({ self.app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap() }, {
+                self.app.navigationBars["Preferences and Settings"].buttons["Done"].tap()
+            })
+        ]
+        for sheet in sheets {
+            launch()
+            XCTAssertTrue(budgetButton(showing: "$").waitForExistence(timeout: 5))
+            sheet.open()
+            XCTAssertTrue(app.navigationBars.element(boundBy: 1).waitForExistence(timeout: 5))
+            notify_post("iSpend.uitesting.problem")
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+            sheet.close()
+            dismissError(starting: "iSpend could not save a change")
+        }
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement) {
+        let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: element)
+        wait(for: [hittable], timeout: 5)
     }
 
     func testDataThatWillNotBeKeptIsSaidAtLaunch() {
@@ -240,14 +295,6 @@ final class EditingUITests: ISpendUITestCase {
         dismissError(starting: "Your saved data could not be opened")
         addExpense(named: "Coffee", amount: "4.50")
         XCTAssertTrue(expenseRow(named: "Coffee").exists)
-    }
-
-    private func dismissError(starting text: String) {
-        let alert = app.alerts["Error"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), text)
-        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch.exists, text)
-        alert.buttons["OK"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
     }
 
     func testBudgetSetAfterResetSurvivesARelaunch() {

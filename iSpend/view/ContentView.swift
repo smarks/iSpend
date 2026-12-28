@@ -33,11 +33,20 @@ enum ExpenseEditorTarget: Identifiable {
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Bindable private var problem: AppProblem
-    @State private var deleteProblem: String?
+    private let problems: AppProblems
+    /// What went wrong in this window.
+    @State private var windowProblem: String?
 
-    init(problem: AppProblem) {
-        self.problem = problem
+    init(problems: AppProblems) {
+        self.problems = problems
+    }
+
+    private var nextProblem: Binding<String?> {
+        Binding {
+            windowProblem ?? problems.texts.first
+        } set: { _ in
+            if windowProblem != nil { windowProblem = nil } else { problems.dismissFirst() }
+        }
     }
 
     @Query(filter: #Predicate<ExpenseModel> { expense in expense.typeMap == NECESSARY }, sort: [SortDescriptor(\ExpenseModel.date)])
@@ -86,6 +95,12 @@ struct ContentView: View {
 
     @State private var editorTarget: ExpenseEditorTarget?
     @State private var showingSettings: Bool = false
+    @State private var budgetToEdit: BudgetModel?
+    /// True until a sheet has gone from the screen, which takes longer than
+    /// the values above.
+    @State private var isCovered = false
+
+    private var hasSheet: Bool { editorTarget != nil || showingSettings || budgetToEdit != nil }
     @State private var necessarySort = SortState()
     @State private var discretionarySort = SortState()
 
@@ -112,7 +127,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Necessary Expenses", type: NECESSARY)) {
                     if let necessaryBudget {
-                        SummaryView(expenses: necessaryExpensesInPeriod, budget: necessaryBudget)
+                        summary(of: necessaryExpensesInPeriod, budget: necessaryBudget)
                     }
                     Heading(sortState: $necessarySort)
                     if necessaryExpenses.isEmpty {
@@ -139,7 +154,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Discretionary Expenses", type: DISCRETIONARY)) {
                     if let discretionaryBudget {
-                        SummaryView(expenses: discretionaryExpensesInPeriod, budget: discretionaryBudget)
+                        summary(of: discretionaryExpensesInPeriod, budget: discretionaryBudget)
                     }
                     Heading(sortState: $discretionarySort)
                     if discretionaryExpenses.isEmpty {
@@ -186,20 +201,29 @@ struct ContentView: View {
                 do {
                     try DataStore.addMissingBudgets(in: modelContext)
                 } catch {
-                    problem.report(Message.startingDataFailed.text(error.localizedDescription))
+                    problems.report(.startingDataFailed, error.localizedDescription)
                 }
             }
-            .alert(problem: $problem.text, canShow: editorTarget == nil && !showingSettings)
-            .alert(problem: $deleteProblem)
-            .sheet(item: $editorTarget) { target in
+            .alert(problem: nextProblem, canShow: !hasSheet && !isCovered)
+            .onChange(of: hasSheet) { if hasSheet { isCovered = true } }
+            .sheet(item: $budgetToEdit, onDismiss: uncover) { budget in
+                BudgetAmountEditor(budget: budget)
+            }
+            .sheet(item: $editorTarget, onDismiss: uncover) { target in
                 ExpenseModelViewEditor(target: target)
                     .environment(\.modelContext, modelContext)
             }
-            .sheet(isPresented: $showingSettings) {
+            .sheet(isPresented: $showingSettings, onDismiss: uncover) {
                 SettingsView()
                     .environment(\.modelContext, modelContext)
             }
         }
+    }
+
+    private func uncover() { isCovered = hasSheet }
+
+    private func summary(of expenses: [ExpenseModel], budget: BudgetModel) -> some View {
+        SummaryView(expenses: expenses, budget: budget, problem: $windowProblem) { budgetToEdit = budget }
     }
 
     /// With a + for a new expense, if the section holds expenses of one `type`.
@@ -228,7 +252,7 @@ struct ContentView: View {
         do {
             try DataStore.delete(offsets.map { expenses[$0] }, in: modelContext)
         } catch {
-            deleteProblem = Message.deleteFailed.text(error.localizedDescription)
+            windowProblem = Message.deleteFailed.text(error.localizedDescription)
         }
     }
 }

@@ -54,30 +54,67 @@ enum Message: String, CaseIterable {
 }
 
 /// What went wrong without anyone asking for anything, for the main screen to
-/// say. Shared by every window, so it is told once.
+/// say. Shared by every window, so each problem is told once.
 @MainActor
 @Observable
-final class AppProblem {
-    var text: String?
+final class AppProblems {
+    /// Not read yet, oldest first.
+    private(set) var texts: [String] = []
+    private var reported: Set<Message> = []
 
-    /// The first one stays until it is read: later ones tend to follow from it.
-    func report(_ text: String) {
-        if self.text == nil { self.text = text }
+    /// Says each kind only once until the app is opened again: what fails after
+    /// every sync would otherwise keep interrupting.
+    func report(_ message: Message, _ arguments: CVarArg...) {
+        guard reported.insert(message).inserted else { return }
+        texts.append(Message.text(forKey: message.rawValue, arguments))
+    }
+
+    func dismissFirst() {
+        if !texts.isEmpty { texts.removeFirst() }
     }
 }
 
 extension View {
-    /// Says what went wrong, until it is dismissed.
+    /// Says what went wrong until it is dismissed, which clears `problem`. If
+    /// there is another problem by then, that one is next.
     ///
     /// - Parameter canShow: False while something covers this view, which would
     ///   keep the alert from appearing.
     func alert(problem: Binding<String?>, canShow: Bool = true) -> some View {
-        alert(
-            "Error", isPresented: .constant(canShow && problem.wrappedValue != nil), presenting: problem.wrappedValue
-        ) { _ in
-            Button("OK", role: .cancel) { problem.wrappedValue = nil }
-        } message: { text in
-            Text(text)
+        modifier(ProblemAlert(problem: problem, canShow: canShow))
+    }
+}
+
+private struct ProblemAlert: ViewModifier {
+    @Binding var problem: String?
+    let canShow: Bool
+    /// What the alert on the screen says.
+    @State private var shown: String?
+
+    private var wanted: String? { canShow ? problem : nil }
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Error", isPresented: isPresented, presenting: shown) { text in
+                Button("OK", role: .cancel) {
+                    if problem == text { problem = nil }
+                }
+            } message: { text in
+                Text(text)
+            }
+            .onChange(of: wanted, initial: true) { update() }
+            .onChange(of: shown) { if shown == nil { update() } }
+    }
+
+    private var isPresented: Binding<Bool> {
+        Binding { shown != nil } set: { if !$0 { shown = nil } }
+    }
+
+    /// One step at a time, each in an update of its own: an alert has to go
+    /// before the next can come, or SwiftUI sees no change.
+    private func update() {
+        Task { @MainActor in
+            if shown == nil { shown = wanted } else if shown != wanted { shown = nil }
         }
     }
 }

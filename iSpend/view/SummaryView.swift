@@ -14,8 +14,8 @@ struct SummaryView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let expenses: [ExpenseModel]
     let budget: BudgetModel
-    @State private var isEditingBudget = false
-    @State private var saveProblem: String?
+    @Binding var problem: String?
+    let editBudget: () -> Void
 
     var totalExpenses: Double {
         expenses.reduce(0) { $0 + $1.amount }
@@ -79,9 +79,7 @@ struct SummaryView: View {
             figuresLayout {
                 statColumn(label: "Spent", value: amountText(totalExpenses), color: balanceColor)
                 Spacer()
-                Button {
-                    isEditingBudget = true
-                } label: {
+                Button(action: editBudget) {
                     statColumn(label: "Budget ✎", value: amountText(budget.amount), color: .blue)
                 }
                 .buttonStyle(.plain)
@@ -95,10 +93,6 @@ struct SummaryView: View {
 
             progressBar
         }
-        .sheet(isPresented: $isEditingBudget) {
-            BudgetAmountEditor(budget: budget)
-        }
-        .alert(problem: $saveProblem)
     }
 
     /// Side by side, or stacked when a third of the width is too little to read.
@@ -121,7 +115,7 @@ struct SummaryView: View {
             do {
                 try DataStore.allOrNothing(in: modelContext) { budget.periodMap = newPeriod }
             } catch {
-                saveProblem = Message.budgetPeriodFailed.text(error.localizedDescription)
+                problem = Message.budgetPeriodFailed.text(error.localizedDescription)
             }
         }
     }

@@ -26,10 +26,10 @@ final class UpdateUITests: ISpendUITestCase {
     }
 
     func testUnreadableOldDataIsReported() {
-        launch(adding: oldData("damaged"))
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        alert.buttons["OK"].tap()
+        // Together with another problem, which must not hide it.
+        launch(adding: oldData("damaged") + ["--uitesting-in-memory"])
+        dismissError(starting: "Your saved data could not be opened")
+        dismissError(starting: "Your data from the earlier version")
         XCTAssertTrue(app.navigationBars["iSpend"].waitForExistence(timeout: 5))
     }
 }

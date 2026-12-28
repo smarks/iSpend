@@ -1,7 +1,9 @@
-import SwiftUI
 import CloudKit
+import SwiftData
+import SwiftUI
 
 struct CloudSyncStatusView: View {
+    @Environment(\.modelContext) private var modelContext
     @State private var iCloudAvailable: Bool = false
     @State private var statusMessage = Message.syncChecking.text()
     @State private var lastChange: Date? = nil
@@ -42,6 +44,11 @@ struct CloudSyncStatusView: View {
     }
 
     private func refreshStatus() {
+        // An account says nothing about a store that is not synced.
+        guard modelContext.container.isSynced else {
+            statusMessage = Message.syncOff.text()
+            return
+        }
         CKContainer.default().accountStatus { status, error in
             DispatchQueue.main.async {
                 switch status {

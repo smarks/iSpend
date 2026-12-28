@@ -127,4 +127,13 @@ class ISpendUITestCase: XCTestCase {
         if !app.buttons[merge].waitForExistence(timeout: 3), allow.exists { allow.tap() }
         XCTAssertTrue(app.buttons[merge].waitForExistence(timeout: 5))
     }
+
+    /// Reads the alert that starts with `text`. Another one may follow.
+    func dismissError(starting text: String) {
+        let alert = app.alerts["Error"]
+        let message = alert.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5), text)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(message.waitForNonExistence(timeout: 5), text)
+    }
 }

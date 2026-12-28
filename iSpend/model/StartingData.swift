@@ -4,6 +4,7 @@
 //
 
 import CoreData
+import notify
 import SwiftData
 import SwiftUI
 
@@ -23,33 +24,33 @@ final class StartingData {
     nonisolated static let patience: Duration = .seconds(10)
 
     private let context: ModelContext
-    private let problem: AppProblem
-    /// The lists were empty at launch and iCloud may still deliver them.
+    private let problems: AppProblems
+    /// A list was empty at launch and has not been filled yet.
     private(set) var isWaitingForLists = false
     private var timeout: Task<Void, Never>?
     private var observer: (any NSObjectProtocol)?
 
     /// - Parameter isSynced: Whether iCloud can add to the store of `context`.
     init(
-        context: ModelContext, isSynced: Bool, patience: Duration = StartingData.patience, problem: AppProblem
+        context: ModelContext, isSynced: Bool, patience: Duration = StartingData.patience, problems: AppProblems
     ) {
         self.context = context
-        self.problem = problem
+        self.problems = problems
         if isSynced { observeSync() }
         report("add the budgets") { try DataStore.addMissingBudgets(in: context) }
         // Before iCloud has delivered, this store can hold old values, and a merge
         // could delete what another device has set or renamed since.
         if !isSynced { mergeDuplicates() }
         report("add the lists") {
-            if isSynced, try DataStore.isAnyListEmpty(in: context) {
-                isWaitingForLists = true
+            isWaitingForLists = try DataStore.isAnyListEmpty(in: context)
+            if isSynced, isWaitingForLists {
                 timeout = Task { [weak self] in
                     // Only a cancelled wait throws, and then the lists are there.
                     guard (try? await Task.sleep(for: patience)) != nil else { return }
                     self?.addListsNow()
                 }
             } else {
-                try DataStore.addMissingLists(in: context)
+                addListsNow()
             }
         }
     }
@@ -68,9 +69,12 @@ final class StartingData {
     /// otherwise look like one that iCloud delivered.
     func addListsNow() {
         guard isWaitingForLists else { return }
-        isWaitingForLists = false
         timeout?.cancel()
-        report("add the lists") { try DataStore.addMissingLists(in: context) }
+        report("add the lists") {
+            try DataStore.addMissingLists(in: context)
+            // Not if that failed, so that the next call tries again.
+            isWaitingForLists = false
+        }
     }
 
     private func mergeDuplicates() {
@@ -106,7 +110,7 @@ final class StartingData {
             try work()
         } catch {
             print("Could not \(task): \(error)")
-            problem.report(Message.startingDataFailed.text(error.localizedDescription))
+            problems.report(.startingDataFailed, error.localizedDescription)
         }
     }
 }
@@ -122,3 +126,24 @@ extension EnvironmentValues {
         set { self[AddStartingListsKey.self] = newValue }
     }
 }
+
+extension ModelContainer {
+    /// Whether iCloud can add to this store.
+    var isSynced: Bool { configurations.contains { $0.cloudKitContainerIdentifier != nil } }
+
+    /// Whether what is stored is still there when the app opens again.
+    var isKept: Bool { !configurations.contains(where: \.isStoredInMemoryOnly) }
+}
+
+#if DEBUG
+extension AppProblems {
+    /// Lets a UI test report a problem at the moment it chooses.
+    func reportWhenUITestAsks() {
+        guard ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+        var token: Int32 = 0
+        notify_register_dispatch("iSpend.uitesting.problem", &token, .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.report(.startingDataFailed, "UI test") }
+        }
+    }
+}
+#endif

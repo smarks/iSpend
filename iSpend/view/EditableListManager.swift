@@ -21,6 +21,8 @@ struct EditableListManager: View {
     @State private var newItemText = ""
     @State private var editMode: EditMode = .inactive
     @State private var saveProblem: String?
+    /// What was typed in the rows and not tried yet.
+    @State private var unsaved: [PersistentIdentifier: String] = [:]
 
     init(title: LocalizedStringKey, itemType: Int, placeholder: LocalizedStringKey = "New Item") {
         self.title = title
@@ -37,7 +39,8 @@ struct EditableListManager: View {
                     EditableListRow(
                         item: item,
                         others: items.filter { $0 !== item }.map(\.text),
-                        saveProblem: $saveProblem
+                        saveProblem: $saveProblem,
+                        unsaved: $unsaved
                     )
                 }
                 .onDelete(perform: deleteItems)
@@ -52,9 +55,7 @@ struct EditableListManager: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarLeading) {
-                    Button("Done") {
-                        dismiss()
-                    }
+                    Button("Done", action: finish)
                 }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     EditButton()
@@ -63,6 +64,27 @@ struct EditableListManager: View {
             .environment(\.editMode, $editMode)
             .alert(problem: $saveProblem)
         }
+        .interactiveDismissDisabled(!unsavedItems.isEmpty)
+    }
+
+    private var unsavedItems: [EditableListItem] {
+        items.filter { item in unsaved[item.persistentModelID].map { $0 != item.text } ?? false }
+    }
+
+    /// Saves the row that is still being typed in, which would otherwise save
+    /// itself too late to say that it could not. A name that is refused is let
+    /// go, since its row says why. So is one that failed before.
+    private func finish() {
+        for item in unsavedItems {
+            guard let text = unsaved.removeValue(forKey: item.persistentModelID) else { continue }
+            do {
+                try DataStore.rename(item, to: text.trimmingCharacters(in: .whitespacesAndNewlines), in: modelContext)
+            } catch {
+                saveProblem = Message.listSaveFailed.text(error.localizedDescription)
+                return
+            }
+        }
+        dismiss()
     }
 
     /// Nothing typed yet is no problem here.
@@ -99,14 +121,19 @@ struct EditableListRow: View {
     /// The other texts in the list.
     let others: [String]
     @Binding var saveProblem: String?
+    @Binding var unsaved: [PersistentIdentifier: String]
     @State private var editedText: String
     @FocusState private var isFocused: Bool
     @Environment(\.modelContext) private var modelContext
 
-    init(item: EditableListItem, others: [String], saveProblem: Binding<String?>) {
+    init(
+        item: EditableListItem, others: [String], saveProblem: Binding<String?>,
+        unsaved: Binding<[PersistentIdentifier: String]>
+    ) {
         self.item = item
         self.others = others
         _saveProblem = saveProblem
+        _unsaved = unsaved
         _editedText = State(initialValue: item.text)
     }
 
@@ -139,6 +166,7 @@ struct EditableListRow: View {
                 }
             if let problem { ProblemText(text: problem.text()) }
         }
+        .onChange(of: editedText) { unsaved[item.persistentModelID] = editedText }
         .onChange(of: storedText) { oldText, newText in
             editedText = Self.text(typed: editedText, before: oldText, after: newText)
         }
@@ -161,6 +189,7 @@ struct EditableListRow: View {
         let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Also when only spaces were added, which are not kept.
         guard text != item.text else { return editedText = item.text }
+        unsaved[item.persistentModelID] = nil
         do {
             if try DataStore.rename(item, to: text, in: modelContext) { editedText = text }
         } catch {

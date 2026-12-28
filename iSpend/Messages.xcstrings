@@ -1042,19 +1042,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The last sync did not work. %@"
+            "value": "Some changes have not synced. %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La dernière synchronisation a échoué. %@"
+            "value": "Certaines modifications n’ont pas été synchronisées. %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La última sincronización ha fallado. %@"
+            "value": "Algunos cambios no se han sincronizado. %@"
           }
         }
       }

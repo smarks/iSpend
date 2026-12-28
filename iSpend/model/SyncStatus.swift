@@ -80,11 +80,11 @@ final class SyncStatus {
             return
         }
         problems[step] = nil
-        // Whatever worked, iCloud was reached.
-        problems = problems.filter { $0.value != .unreachable }
         guard step != .setup else { return }
-        // Nothing is sent or received unless the setup worked.
+        // Nothing is sent or received unless the setup worked, iCloud was
+        // reached and it accepted the account.
         problems[.setup] = nil
+        problems = problems.filter { ![.unreachable, .signIn].contains($0.value) }
         lastSync = end
         defaults.set(end, forKey: Self.lastSyncKey)
     }

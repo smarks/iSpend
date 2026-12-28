@@ -771,11 +771,14 @@ final class SyncStatusTests {
         #expect(!status.hasProblem && status.text == Message.syncOn.text())
     }
 
-    @Test("iCloud is not called unreachable once anything has reached it")
-    func reachedAgain() throws {
+    @Test("What stops every step is over once another step has worked", arguments: [
+        (CKError.Code.networkFailure, Message.syncUnreachable), (.notAuthenticated, .syncSignIn)
+    ])
+    func reachedAgain(code: CKError.Code, message: Message) throws {
         let status = try makeStatus()
-        status.record(.export, endedAt: .now, succeeded: false, error: CKError(.networkFailure))
-        #expect(status.text == Message.syncUnreachable.text())
+        status.record(.export, endedAt: .now, succeeded: false, error: CKError(code))
+        status.record(.setup, endedAt: .now, succeeded: true)
+        #expect(status.text == message.text(), "The setup can work without a connection")
         status.record(.import, endedAt: .now, succeeded: true)
         #expect(!status.hasProblem && status.text == Message.syncOn.text())
     }

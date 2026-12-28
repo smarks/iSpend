@@ -25,7 +25,7 @@ final class LanguageUITests: ISpendUITestCase {
 
     private static let french = Words(
         language: "fr", region: "fr_FR", amount: "12,50", shownAmount: "12,50",
-        main: ["Vue d’ensemble", "Dépenses nécessaires", "Période\u{A0}:", "Dépensé", "Restant", "0 dépense"],
+        main: ["Vue d’ensemble", "Dépenses nécessaires", "Période\u{A0}:", "Dépensé", "Restant", "Aucun budget", "0 dépense"],
         editor: "Dépense", essential: "Essentiel", done: "Terminé", cancel: "Annuler",
         discard: "Abandonner les modifications",
         name: "Nom", none: "Aucune",
@@ -42,7 +42,7 @@ final class LanguageUITests: ISpendUITestCase {
 
     private static let spanish = Words(
         language: "es", region: "es_ES", amount: "12,50", shownAmount: "12,50",
-        main: ["Resumen", "Gastos necesarios", "Período:", "Gastado", "Restante", "0 gastos"],
+        main: ["Resumen", "Gastos necesarios", "Período:", "Gastado", "Restante", "Sin presupuesto", "0 gastos"],
         editor: "Gasto", essential: "Esencial", done: "Listo", cancel: "Cancelar", discard: "Descartar cambios",
         name: "Nombre", none: "Ninguna",
         indulgent: "Capricho", sure: "¿Seguro que quieres guardarlo?",

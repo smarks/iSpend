@@ -11,6 +11,7 @@ import SwiftUI
 
 struct SummaryView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let expenses: [ExpenseModel]
     @Bindable var budget: BudgetModel
     @State private var isEditingBudget = false
@@ -23,12 +24,21 @@ struct SummaryView: View {
         budget.amount - totalExpenses
     }
 
-    var balanceColor: Color {
-        balance < 0 ? .red : .green
+    /// A budget of zero is one nobody has set.
+    private var hasBudget: Bool { budget.amount > 0 }
+
+    /// Red or green only when there is a budget to be over or under.
+    static func balanceColor(spent: Double, budget: Double) -> Color {
+        guard budget > 0 else { return .primary }
+        return spent > budget ? .red : .green
+    }
+
+    private var balanceColor: Color {
+        Self.balanceColor(spent: totalExpenses, budget: budget.amount)
     }
 
     private var progressBar: some View {
-        let rawProgress = budget.amount > 0 ? totalExpenses / budget.amount : 0
+        let rawProgress = hasBudget ? totalExpenses / budget.amount : 0
         let clampedProgress = min(max(rawProgress, 0), 1.0)
         let barColor: Color = rawProgress < 0.6 ? .green : rawProgress < 0.9 ? .orange : .red
         return ProgressView(value: clampedProgress)
@@ -38,37 +48,48 @@ struct SummaryView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack {
-                Text("Budget Period:")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                Picker("", selection: $budget.periodMap) {
-                    ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
-                        Text(period.label).tag(period.intValue)
-                    }
+            // Each part takes a line of its own once the text is too large to share.
+            // All but the last are full size, or they would shrink instead.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    periodTitle.fixedSize()
+                    periodMenu.fixedSize()
+                    Spacer()
+                    periodDates.fixedSize()
                 }
-                .pickerStyle(.menu)
-                .font(.subheadline)
-                .labelsHidden()
-                Spacer()
-                Text(budget.periodLabel)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        periodTitle.fixedSize()
+                        periodMenu.fixedSize()
+                    }
+                    periodDates.fixedSize()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    periodTitle
+                    periodMenu
+                    periodDates
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Divider()
 
-            HStack {
-                statColumn(label: "Spent", value: totalExpenses, color: balanceColor)
+            figuresLayout {
+                statColumn(label: "Spent", value: amountText(totalExpenses), color: balanceColor)
                 Spacer()
                 Button {
                     isEditingBudget = true
                 } label: {
-                    statColumn(label: "Budget ✎", value: budget.amount, color: .blue)
+                    statColumn(label: "Budget ✎", value: amountText(budget.amount), color: .blue)
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                statColumn(label: "Remaining", value: balance, color: balanceColor)
+                statColumn(
+                    label: "Remaining",
+                    value: hasBudget ? amountText(balance) : Text("No budget set"),
+                    color: hasBudget ? balanceColor : .secondary
+                )
             }
 
             progressBar
@@ -79,16 +100,60 @@ struct SummaryView: View {
         .onChange(of: budget.periodMap) { modelContext.saveNow() }
     }
 
-    private func statColumn(label: LocalizedStringKey, value: Double, color: Color) -> some View {
+    /// Side by side, or stacked when a third of the width is too little to read.
+    private var figuresLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+    }
+
+    private var periodTitle: some View {
+        Text("Budget Period:")
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .oneLine()
+    }
+
+    private var periodMenu: some View {
+        Picker("", selection: $budget.periodMap) {
+            ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
+                Text(period.label).tag(period.intValue)
+            }
+        }
+        .pickerStyle(.menu)
+        .font(.subheadline)
+        .labelsHidden()
+    }
+
+    private var periodDates: some View {
+        Text(budget.periodLabel)
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .oneLine()
+    }
+
+    private func amountText(_ amount: Double) -> Text {
+        Text(amount, format: .localCurrency)
+    }
+
+    private func statColumn(label: LocalizedStringKey, value: Text, color: Color) -> some View {
         VStack(alignment: .center, spacing: 2) {
-            Text(value, format: .localCurrency)
+            value
+                // Small enough for any amount: one that is cut short misleads.
+                .oneLine(smallestScale: 0.3)
                 .font(.body)
                 .fontWeight(.bold)
                 .foregroundColor(color)
             Text(label)
+                .oneLine()
                 .font(.caption)
                 .foregroundStyle(.primary)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// Shrinks text that is a little too wide instead of breaking it.
+    func oneLine(smallestScale: CGFloat = 0.7) -> some View {
+        lineLimit(1).minimumScaleFactor(smallestScale)
     }
 }

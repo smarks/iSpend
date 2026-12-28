@@ -33,7 +33,7 @@ struct ExpenseModelViewEditor: View {
     @State private var messageToReflectOn: String = ""
 
     /// The picker's choice for typing a new category, which is never stored. No
-    /// category can have this name, since the field for it takes a single line.
+    /// category has this name: typing and importing both refuse one that is blank.
     private static let newCategoryID = "\n"
 
     /// Flat list of every picker option with guaranteed-unique ids.
@@ -86,9 +86,11 @@ struct ExpenseModelViewEditor: View {
         }
     }
 
-    private func finaliseNewCategory() {
+    /// Returns whether nothing went wrong. If something did, the field stays.
+    @discardableResult
+    private func finaliseNewCategory() -> Bool {
         let trimmed = newCategoryText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return true }
         if ExpenseModel.isNoCategory(trimmed) {
             draft.category = NO_CATEGORY
             selectedCategory = NO_CATEGORY
@@ -97,16 +99,20 @@ struct ExpenseModelViewEditor: View {
             var category = trimmed
             do {
                 // An equal category is used again, whatever its capitals.
-                category = try DataStore.addToList(trimmed, type: CATEGORY, in: modelContext)
+                // Saved immediately so @Query picks it up and the Picker tag exists.
+                try DataStore.allOrNothing(in: modelContext) {
+                    category = try DataStore.addToList(trimmed, type: CATEGORY, in: modelContext)
+                }
             } catch {
-                print("Could not add the category to the list: \(error)")
+                saveProblem = Message.listSaveFailed.text(error.localizedDescription)
+                isShowingSaveProblem = true
+                return false
             }
-            // Save immediately so @Query picks it up and the Picker tag exists.
-            modelContext.saveNow()
             draft.category = category
             selectedCategory = category
         }
         isAddingNewCategory = false
+        return true
     }
 
     private var datePicker: some View {
@@ -296,8 +302,8 @@ struct ExpenseModelViewEditor: View {
     /// Closes the editor only once the expense is stored.
     private func saveActivity() {
         guard draft.canSave, !hasSaved else { return }
+        if isAddingNewCategory, !finaliseNewCategory() { return }
         hasSaved = true
-        if isAddingNewCategory { finaliseNewCategory() }
         do {
             try DataStore.save(draft, original: original, expenseID: expenseID, in: modelContext)
             dismiss()

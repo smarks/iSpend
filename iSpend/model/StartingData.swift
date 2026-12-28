@@ -20,7 +20,7 @@ final class StartingData {
     }
 
     /// How long an empty app waits for iCloud before it adds its own lists.
-    static let patience: Duration = .seconds(10)
+    nonisolated static let patience: Duration = .seconds(10)
 
     private let context: ModelContext
     /// The lists were empty at launch and iCloud may still deliver them.

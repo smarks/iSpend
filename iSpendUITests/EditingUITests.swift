@@ -144,13 +144,39 @@ final class EditingUITests: ISpendUITestCase {
         let transport = listField("Transport")
         XCTAssertTrue(transport.waitForExistence(timeout: 5))
         replaceText(in: transport, with: "food\n")
-        XCTAssertTrue(app.staticTexts["This is already in the list."].waitForExistence(timeout: 5))
-        replaceText(in: listField("food"), with: "Travel\n")
-        XCTAssertTrue(app.staticTexts["This is already in the list."].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        reopenCategories()
+        XCTAssertTrue(listField("Transport").waitForExistence(timeout: 5), "The refused name was not stored")
+        // Done without return first.
+        replaceText(in: listField("Transport"), with: "Travel")
+        reopenCategories()
+        XCTAssertTrue(listField("Travel").waitForExistence(timeout: 5))
 
         relaunch()
         let label = expenseRow(named: "Bus").label
         XCTAssertTrue(label.contains("Travel"), label)
+    }
+
+    func testRefusedNameIsKeptOnceItIsFree() {
+        launch()
+        openSettings("Categories")
+        XCTAssertTrue(listField("Transport").waitForExistence(timeout: 5))
+        replaceText(in: listField("Transport"), with: "food\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        listField("Food").swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(alreadyInList.waitForNonExistence(timeout: 5))
+        reopenCategories()
+        XCTAssertTrue(listField("food").waitForExistence(timeout: 5))
+        XCTAssertFalse(listField("Transport").exists)
+    }
+
+    private var alreadyInList: XCUIElement { app.staticTexts["This is already in the list."] }
+
+    private func reopenCategories() {
+        app.navigationBars["Categories"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Categories"].waitForNonExistence(timeout: 5))
+        app.buttons["Categories"].tap()
     }
 
     func testBudgetSetAfterResetSurvivesARelaunch() {

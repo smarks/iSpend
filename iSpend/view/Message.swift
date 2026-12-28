@@ -26,6 +26,7 @@ enum Message: String, CaseIterable {
     case csvReplace
     case daysOutOfRange
     case importFailed
+    case listSaveFailed
     case listTextMissing
     case listTextNone
     case listTextTaken

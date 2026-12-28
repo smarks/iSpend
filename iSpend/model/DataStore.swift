@@ -85,6 +85,8 @@ enum DataStore {
                 let context = ModelContext(container)
                 for _ in 1...2 { context.insert(EditableListItem(text: "Twice", type: CATEGORY)) }
                 try context.save()
+                let count = try context.fetchCount(FetchDescriptor<EditableListItem>())
+                precondition(count == 2, "The test needs two copies to start with")
             }
             return container
         } catch {
@@ -142,9 +144,13 @@ enum DataStore {
         try allOrNothing(in: context) {
             let old = item.text
             item.text = text
-            guard item.type == CATEGORY else { return }
-            let expenses = FetchDescriptor<ExpenseModel>(predicate: #Predicate { $0.category == old })
-            for expense in try context.fetch(expenses) { expense.category = text }
+            // Old versions listed "None", which is also what expenses without a
+            // category hold. Those must not get one.
+            guard item.type == CATEGORY, old != NO_CATEGORY else { return }
+            // Compared here since the store takes two spellings of "é" for different.
+            for expense in try context.fetch(FetchDescriptor<ExpenseModel>()) where expense.category == old {
+                expense.category = text
+            }
         }
     }
 

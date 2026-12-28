@@ -80,11 +80,12 @@ struct EditableListManager: View {
         addStartingLists()
         do {
             let text = newItemText.trimmingCharacters(in: .whitespacesAndNewlines)
-            _ = try DataStore.addToList(text, type: itemType, in: modelContext)
-            try modelContext.save()
+            try DataStore.allOrNothing(in: modelContext) {
+                _ = try DataStore.addToList(text, type: itemType, in: modelContext)
+            }
             newItemText = ""
         } catch {
-            saveProblem = Message.saveFailed.text(error.localizedDescription)
+            saveProblem = Message.listSaveFailed.text(error.localizedDescription)
         }
     }
 
@@ -141,14 +142,25 @@ struct EditableListRow: View {
                 }
             if let problem { ProblemText(text: problem.text()) }
         }
-        // Another device renamed it. The old text must not be saved over that.
-        .onChange(of: storedText) { _, newText in
-            if !isFocused, let newText { editedText = newText }
+        .onChange(of: storedText) { oldText, newText in
+            editedText = Self.text(typed: editedText, before: oldText, after: newText)
+        }
+        // What was in the way is gone, so what the row shows can be kept.
+        .onChange(of: problem) { _, newProblem in
+            if newProblem == nil, !isFocused { saveChanges() }
         }
     }
 
+    /// What the row shows once the stored text changes, as when another device
+    /// renames it. The old text must not be saved over that, but what someone
+    /// typed here stays.
+    static func text(typed: String, before: String?, after: String?) -> String {
+        guard let after, typed == before else { return typed }
+        return after
+    }
+
     private func saveChanges() {
-        guard isItemStored, problem == nil else { return }
+        guard isItemStored, editedText != item.text, problem == nil else { return }
         let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Also when only spaces were added, which are not kept.
         guard text != item.text else { return editedText = item.text }
@@ -156,7 +168,7 @@ struct EditableListRow: View {
             try DataStore.rename(item, to: text, in: modelContext)
             editedText = text
         } catch {
-            saveProblem = Message.saveFailed.text(error.localizedDescription)
+            saveProblem = Message.listSaveFailed.text(error.localizedDescription)
         }
     }
 }

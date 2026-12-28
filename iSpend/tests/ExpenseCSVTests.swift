@@ -53,6 +53,15 @@ struct ExpenseCSVTests {
         #expect(file.assumedDate == nil)
     }
 
+    @Test("Spaces around a category do not count, and only spaces are no category", arguments: [
+        (" Food ", "Food"), ("\n", NO_CATEGORY), ("  ", NO_CATEGORY)
+    ])
+    func categorySpaces(text: String, category: String) throws {
+        let row = "\"3/15/26\",\"Item\",Necessary,5.0,\"\",\"\(text)\",0.0"
+        let file = try ExpenseCSV.read(Self.oldHeader + "\n" + row, locale: Locale(identifier: "en_US"))
+        #expect(file.expenses.map(\.category) == [category])
+    }
+
     @Test("Other regions' old dates", arguments: ["15.03.26", "15/03/2026", "2026/03/15"])
     func otherOldDates(text: String) throws {
         let file = try ExpenseCSV.read(oldFile(text), locale: Locale(identifier: "en_US"))

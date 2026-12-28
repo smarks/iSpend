@@ -165,6 +165,34 @@ struct ListChangeTests {
         #expect(expenses.map(\.category) == ["Groceries", "Transport", NO_CATEGORY])
     }
 
+    @Test("Renaming a listed None gives no expense a category")
+    func listedNone() throws {
+        let context = try makeContext()
+        let none = EditableListItem(text: NO_CATEGORY, type: CATEGORY)
+        context.insert(none)
+        context.insert(ExpenseModel(name: "Bread", amount: 1))
+        try DataStore.rename(none, to: "Pets", in: context)
+        #expect(none.text == "Pets")
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == [NO_CATEGORY])
+    }
+
+    @Test("An accent stored in another form is the same category")
+    func accents() throws {
+        let context = try makeContext()
+        let cafe = EditableListItem(text: "Caf\u{E9}", type: CATEGORY)
+        context.insert(cafe)
+        context.insert(ExpenseModel(name: "Tea", amount: 1, category: "Cafe\u{301}"))
+        try DataStore.rename(cafe, to: "Drinks", in: context)
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == ["Drinks"])
+    }
+
+    @Test("A row takes a rename from another device unless something was typed")
+    func remoteRename() {
+        #expect(EditableListRow.text(typed: "Food", before: "Food", after: "Groceries") == "Groceries")
+        #expect(EditableListRow.text(typed: "Meals", before: "Food", after: "Groceries") == "Meals")
+        #expect(EditableListRow.text(typed: "Food", before: "Food", after: nil) == "Food")
+    }
+
     @Test("Renaming a reflection leaves the expenses alone")
     func reflectionsHaveNoExpenses() throws {
         let context = try makeContext()

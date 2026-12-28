@@ -32,8 +32,9 @@ struct ExpenseModelViewEditor: View {
 
     @State private var messageToReflectOn: String = ""
 
-    /// The picker's choice for typing a new category, which is never stored.
-    private static let newCategoryID = "__new__"
+    /// The picker's choice for typing a new category, which is never stored. No
+    /// category can have this name, since the field for it takes a single line.
+    private static let newCategoryID = "\n"
 
     /// Flat list of every picker option with guaranteed-unique ids.
     /// "None" comes first and "New Category…" last; saved categories fill the middle.

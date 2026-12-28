@@ -80,7 +80,13 @@ enum DataStore {
                 }
             }
             let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: [configuration])
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            if arguments.contains("--uitesting-duplicate") {
+                let context = ModelContext(container)
+                for _ in 1...2 { context.insert(EditableListItem(text: "Twice", type: CATEGORY)) }
+                try context.save()
+            }
+            return container
         } catch {
             fatalError("Could not open the UI test store: \(error)")
         }
@@ -119,6 +125,27 @@ enum DataStore {
         }
         context.insert(EditableListItem(text: text, type: type))
         return text
+    }
+
+    /// Why `text` cannot be in a list beside `others`, or nil if it can.
+    static func problem(withListText text: String, type: Int, beside others: [String]) -> Message? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return .listTextMissing }
+        if type == CATEGORY, ExpenseModel.isNoCategory(text) { return .listTextNone }
+        let isTaken = others.contains { $0.caseInsensitiveCompare(text) == .orderedSame }
+        return isTaken ? .listTextTaken : nil
+    }
+
+    /// Changes a category or reflection. The expenses in a category, which hold
+    /// its name, go along with it.
+    static func rename(_ item: EditableListItem, to text: String, in context: ModelContext) throws {
+        try allOrNothing(in: context) {
+            let old = item.text
+            item.text = text
+            guard item.type == CATEGORY else { return }
+            let expenses = FetchDescriptor<ExpenseModel>(predicate: #Predicate { $0.category == old })
+            for expense in try context.fetch(expenses) { expense.category = text }
+        }
     }
 
     static func isAnyListEmpty(in context: ModelContext) throws -> Bool {

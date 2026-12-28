@@ -130,6 +130,52 @@ struct DuplicateTests {
     }
 }
 
+@Suite("Changing a list")
+struct ListChangeTests {
+    private let others = ["Food", "Travel"]
+
+    @Test("A text that is blank or in the list already is refused", arguments: [
+        ("", Message.listTextMissing), ("  ", .listTextMissing), ("food", .listTextTaken), (" Food ", .listTextTaken)
+    ])
+    func refused(text: String, problem: Message) {
+        for type in [CATEGORY, MEDIATION] {
+            #expect(DataStore.problem(withListText: text, type: type, beside: others) == problem)
+        }
+    }
+
+    @Test("Only a category cannot take the name for having none")
+    func noneIsReserved() {
+        #expect(DataStore.problem(withListText: "none", type: CATEGORY, beside: others) == .listTextNone)
+        #expect(DataStore.problem(withListText: "none", type: MEDIATION, beside: others) == nil)
+        #expect(DataStore.problem(withListText: "Pets", type: CATEGORY, beside: others) == nil)
+    }
+
+    @Test("Renaming a category renames it in its expenses, and in no others")
+    func expensesFollow() throws {
+        let context = try makeContext()
+        let food = EditableListItem(text: "Food", type: CATEGORY)
+        context.insert(food)
+        for (name, category) in [("Bread", "Food"), ("Bus", "Transport"), ("Gift", NO_CATEGORY)] {
+            context.insert(ExpenseModel(name: name, amount: 1, category: category))
+        }
+        try DataStore.rename(food, to: "Groceries", in: context)
+        #expect(!context.hasChanges)
+        #expect(food.text == "Groceries")
+        let expenses = try context.fetch(FetchDescriptor<ExpenseModel>(sortBy: [SortDescriptor(\.name)]))
+        #expect(expenses.map(\.category) == ["Groceries", "Transport", NO_CATEGORY])
+    }
+
+    @Test("Renaming a reflection leaves the expenses alone")
+    func reflectionsHaveNoExpenses() throws {
+        let context = try makeContext()
+        let reflection = EditableListItem(text: "Food", type: MEDIATION)
+        context.insert(reflection)
+        context.insert(ExpenseModel(name: "Bread", amount: 1, category: "Food"))
+        try DataStore.rename(reflection, to: "Why now?", in: context)
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == ["Food"])
+    }
+}
+
 @Suite("Starting data with iCloud")
 @MainActor
 struct StartingDataTests {

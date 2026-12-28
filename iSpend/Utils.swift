@@ -12,8 +12,9 @@ import Foundation
 ///
 /// Takes only a number with a dollar sign, or one with cents, as the region
 /// writes them, at either end of the name. The 15 of "iPhone 15" stays. So does
-/// everything when there are two amounts, another currency, or a number that
-/// may be a part of a longer one, a range or less than zero.
+/// everything when there are two amounts, another currency, the price of one of
+/// several, or a number that may be a part of a longer one, a range or less
+/// than zero.
 func separateNumbersAndLetters(from input: String, locale: Locale = .current) -> (letters: String, number: Double?) {
     let whole = input.trimmingCharacters(in: .whitespacesAndNewlines)
     var signs = MoneyEntry.currencySymbols(for: locale)
@@ -42,10 +43,12 @@ func separateNumbersAndLetters(from input: String, locale: Locale = .current) ->
 }
 
 /// Whether the rest of a name says that its number is the price of one, as in
-/// "2x", "(x2)", "2 X" and "each", or is in euros. "iPhone X" and "4x4" do not.
+/// "2x", "(x2)", "2 X", "@ 2" and "each", or is in euros. "iPhone X", "4x4" and
+/// "2XL" do not.
 private func isNotTheTotal(_ letters: String) -> Bool {
-    let times = /\b[0-9]+ ?x\b|\bx ?[0-9]+\b/.ignoresCase().wordBoundaryKind(.simple)
-    if letters.contains(times) || letters.contains(/(^|\s)x(\s|$)/) { return true }
+    let countFirst = /[0-9][x×](?![0-9]|l\b)|[0-9] [x×](?![^\s)])/.ignoresCase().wordBoundaryKind(.simple)
+    let countLast = /(^|[^0-9a-z])[x×@] ?[0-9]/.ignoresCase()
+    if letters.contains(countFirst) || letters.contains(countLast) || letters.contains(/(^|\s)x(\s|$)/) { return true }
     let telling = Set(Message.wordsNotForTheTotal.text().split(separator: " ").map(String.init))
     return letters.lowercased().split(separator: " ").contains { word in
         telling.contains(word.trimmingCharacters(in: .punctuationCharacters))

@@ -119,6 +119,8 @@ struct AmountInNameTests {
         ("iPhone X $999", "en_US", "iPhone X", 999),
         ("iPhone X 999.00", "en_US", "iPhone X", 999),
         ("4x4 rental $80", "en_US", "4x4 rental", 80),
+        ("2XL shirt $20", "en_US", "2XL shirt", 20),
+        ("Xbox 360 $200", "en_US", "Xbox 360", 200),
         ("x-ray $50", "en_US", "x-ray", 50),
         ("Lunch $12 @ Starbucks", "en_US", "Lunch @ Starbucks", 12),
         ("Lunch: $12.50", "en_US", "Lunch:", 12.5),
@@ -161,6 +163,8 @@ struct AmountInNameTests {
         "Dinner 45.00, tip 9.00", "12.50 lunch (2.00 tip)", "Coffee 2x $3.50", "Coffee $3.50 x2", "Coffee 2 @ 3.50",
         "Coffee 2 X 3.50", "Coffee 2X 3.50", "Coffee $3.50 X2", "Coffee $3.50 X 2", "Coffee $3.50 (x2)",
         "Coffee (2x) 3.50", "2 coffees $3.50 each", "2 coffees ($3.50 each)", "2 coffees $3.50 Each.",
+        "2xCoffee $3.50", "Coffee $3.50 (×2)", "Coffee ×2 3.50", "2 × coffee 3.50", "Coffee $3.50 @ 2",
+        "Coffee $3.50 @2", "2 cafés $3.50 c/u", "2 cafés $3.50 chacun",
         "Lunch eur 12.50"
     ])
     func isPartOfTheName(text: String) {

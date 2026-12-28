@@ -1175,25 +1175,25 @@
       }
     },
     "wordsNotForTheTotal": {
-      "comment": "Not shown. Words, separated by spaces, that mean a number typed in an expense's name is the price of one item, or is in euros.",
+      "comment": "Not shown. Words, separated by spaces, that mean a number typed in an expense's name is the price of one item, or is in euros. The same list in every language, because people type names in any of them.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "each ea euro euros eur"
+            "value": "each ea chacun chacune chaque pièce cada c/u euro euros eur"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "chacun chacune chaque pièce euro euros eur"
+            "value": "each ea chacun chacune chaque pièce cada c/u euro euros eur"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "cada c/u euro euros eur"
+            "value": "each ea chacun chacune chaque pièce cada c/u euro euros eur"
           }
         }
       }

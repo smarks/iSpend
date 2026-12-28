@@ -1138,18 +1138,18 @@
         }
       }
     },
-    "Last change: %@" : {
+    "Last sync: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernière modification : %@"
+            "value" : "Dernière synchronisation : %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último cambio: %@"
+            "value" : "Última sincronización: %@"
           }
         }
       }

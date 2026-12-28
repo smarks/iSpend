@@ -33,6 +33,7 @@
 		22D2070C2C7E22B20059DB2A /* DataManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D2070B2C7E22B20059DB2A /* DataManagementView.swift */; };
 		22DF27572C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22DF27562C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift */; };
 		68B0A1012FE0000000680068 /* MoneyEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A1012FE0000000680068 /* MoneyEntry.swift */; };
+		77B0A1012FE0000000770077 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F0A1012FE0000000770077 /* SyncStatus.swift */; };
 		68B0A2012FE0000000680068 /* MoneyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A2012FE0000000680068 /* MoneyField.swift */; };
 		68B0A3012FE0000000680068 /* Messages.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 68F0A3012FE0000000680068 /* Messages.xcstrings */; };
 		94B0A1012FE0000000680068 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 94F0A1012FE0000000680068 /* Localizable.xcstrings */; };
@@ -118,6 +119,7 @@
 		22DF27562C6E8BF0007D1B7D /* ExpenseModelViewEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseModelViewEditor.swift; sourceTree = "<group>"; };
 		515A85BA272FD57B00C6A00C /* iSpend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iSpend.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		68F0A1012FE0000000680068 /* MoneyEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyEntry.swift; sourceTree = "<group>"; };
+		77F0A1012FE0000000770077 /* SyncStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatus.swift; sourceTree = "<group>"; };
 		68F0A2012FE0000000680068 /* MoneyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyField.swift; sourceTree = "<group>"; };
 		68F0A3012FE0000000680068 /* Messages.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Messages.xcstrings; sourceTree = "<group>"; };
 		94F0A1012FE0000000680068 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -179,6 +181,7 @@
 				22D206FD2C7DF7410059DB2A /* EditableListItemModel.swift */,
 				22D207012C7DF8150059DB2A /* BudgetModel.swift */,
 				68F0A1012FE0000000680068 /* MoneyEntry.swift */,
+				77F0A1012FE0000000770077 /* SyncStatus.swift */,
 				71F0A3012FE0000000710071 /* BudgetDraft.swift */,
 				71F0A2012FE0000000710071 /* ExpenseDraft.swift */,
 				71F0B1112FE0000000710071 /* Reflections.swift */,
@@ -479,6 +482,7 @@
 				22CF97CA2E7B7B08001E0E80 /* EditableListManager.swift in Sources */,
 				22D207022C7DF8150059DB2A /* BudgetModel.swift in Sources */,
 				68B0A1012FE0000000680068 /* MoneyEntry.swift in Sources */,
+				77B0A1012FE0000000770077 /* SyncStatus.swift in Sources */,
 				71B0A3012FE0000000710071 /* BudgetDraft.swift in Sources */,
 				71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */,
 				71B0B1112FE0000000710071 /* Reflections.swift in Sources */,

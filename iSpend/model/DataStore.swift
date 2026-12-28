@@ -19,6 +19,15 @@ enum DataStore {
         case localOnly
         case inMemory
 
+        /// What to say at launch when this is the store that opened.
+        var problem: Message? {
+            switch self {
+            case .iCloud: return nil
+            case .localOnly: return .syncNotOpened
+            case .inMemory: return .storeNotOpened
+            }
+        }
+
         var configuration: ModelConfiguration {
             switch self {
             case .iCloud:
@@ -49,15 +58,18 @@ enum DataStore {
     private static let uiTestDefaultsName = "uitesting"
     #endif
 
-    static func makeContainer() -> ModelContainer {
+    /// The store, and what to tell the person if it is not the one they expect.
+    static func makeContainer() -> (container: ModelContainer, problem: Message?) {
         #if DEBUG
-        if let container = makeUITestContainer(arguments: ProcessInfo.processInfo.arguments) {
-            return container
+        let arguments = ProcessInfo.processInfo.arguments
+        if let container = makeUITestContainer(arguments: arguments) {
+            if !container.isKept { return (container, Kind.inMemory.problem) }
+            return (container, arguments.contains("--uitesting-no-icloud") ? Kind.localOnly.problem : nil)
         }
         #endif
         for kind in Kind.allCases {
             do {
-                return try ModelContainer(for: schema, configurations: [kind.configuration])
+                return (try ModelContainer(for: schema, configurations: [kind.configuration]), kind.problem)
             } catch {
                 print("SwiftData: could not open the \(kind.rawValue) store: \(error)")
             }

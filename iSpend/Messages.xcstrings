@@ -1036,6 +1036,75 @@
         }
       }
     },
+    "syncFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some changes have not synced. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines modifications n’ont pas été synchronisées. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos cambios no se han sincronizado. %@"
+          }
+        }
+      }
+    },
+    "syncNotOpened": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud sync could not be started, so what you add stays on this device for now. Close iSpend and open it again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synchronisation iCloud n’a pas pu démarrer. Ce que vous ajoutez reste donc sur cet appareil pour l’instant. Fermez iSpend, puis rouvrez-la."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido iniciar la sincronización con iCloud, así que lo que añadas se queda por ahora en este dispositivo. Cierra iSpend y vuelve a abrirla."
+          }
+        }
+      }
+    },
+    "syncNotYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sync has been recorded on this device yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune synchronisation n’a encore été enregistrée sur cet appareil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no se ha registrado ninguna sincronización en este dispositivo"
+          }
+        }
+      }
+    },
     "syncOff": {
       "extractionState": "manual",
       "localizations": {
@@ -1078,6 +1147,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sincronización está activada en este dispositivo"
+          }
+        }
+      }
+    },
+    "syncSignIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud needs you to sign in again. You can do that in your device’s settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud vous demande de vous reconnecter. Vous pouvez le faire dans les réglages de votre appareil."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud necesita que vuelvas a iniciar sesión. Puedes hacerlo en los ajustes de tu dispositivo."
+          }
+        }
+      }
+    },
+    "syncStorageFull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iCloud storage is full, so what you add here is not reaching your other devices."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre espace de stockage iCloud est plein. Ce que vous ajoutez ici n’arrive donc pas sur vos autres appareils."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu almacenamiento de iCloud está lleno, así que lo que añades aquí no llega a tus otros dispositivos."
+          }
+        }
+      }
+    },
+    "syncUnreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud cannot be reached right now. iSpend will try again by itself."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud est injoignable pour le moment. iSpend réessaiera automatiquement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con iCloud en este momento. iSpend lo intentará de nuevo automáticamente."
           }
         }
       }

@@ -11,16 +11,22 @@ import SwiftUI
 
 @main
 struct iSpendApp: App {
-    private let sharedModelContainer = DataStore.makeContainer()
+    private let sharedModelContainer: ModelContainer
     private let startingData: StartingData
 
     @State private var problems: AppProblems
+    @State private var syncStatus: SyncStatus
 
     init() {
-        let context = sharedModelContainer.mainContext
+        let (container, openingProblem) = DataStore.makeContainer()
+        sharedModelContainer = container
+        // First, so that it misses nothing iCloud reports.
+        var syncStatus = SyncStatus(isSynced: container.isSynced, defaults: DataStore.defaults)
+        syncStatus.follow()
+        let context = container.mainContext
         let problems = AppProblems()
-        let isStoreKept = sharedModelContainer.isKept
-        if !isStoreKept { problems.report(.storeNotOpened) }
+        let isStoreKept = container.isKept
+        if let openingProblem { problems.report(openingProblem) }
         do {
             // Before the defaults, which are only for someone with no data.
             try Version1Data.bringOver(
@@ -35,18 +41,21 @@ struct iSpendApp: App {
         _problems = State(initialValue: problems)
         startingData = StartingData(
             context: context,
-            isSynced: sharedModelContainer.isSynced,
+            isSynced: container.isSynced,
             problems: problems
         )
         #if DEBUG
         startingData.obeyUITests()
+        syncStatus = SyncStatus.forUITests() ?? syncStatus
         #endif
+        _syncStatus = State(initialValue: syncStatus)
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView(problems: problems)
                 .environment(\.addStartingLists, startingData.addListsNow)
+                .environment(syncStatus)
         }
         .modelContainer(sharedModelContainer)
     }

@@ -49,6 +49,19 @@ final class MoneyEntryUITests: ISpendUITestCase {
         XCTAssertEqual(app.textFields["Name"].value as? String, "Lunch")
     }
 
+    func testNumberInTheNameIsNotAnAmount() {
+        launch()
+        openNewExpense(named: "iPhone 15")
+        let field = app.textFields["money-field"]
+        field.tap()
+        // Typing fails unless the amount took the focus, so the name has lost it.
+        field.typeText("999")
+        XCTAssertEqual(field.value as? String, "999")
+        XCTAssertEqual(app.textFields["Name"].value as? String, "iPhone 15")
+        app.navigationBars["Expense Editor"].buttons["Done"].tap()
+        XCTAssertTrue(expenseRow(named: "iPhone 15").label.contains("$999.00"))
+    }
+
     func testClearingASavedAmountLeavesTheNameAlone() {
         launch()
         addExpense(named: "Coffee", amount: "12.50")

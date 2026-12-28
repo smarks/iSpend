@@ -348,9 +348,9 @@ struct SeparateNumbersAndLettersTests {
         #expect(result.number == nil)
     }
 
-    @Test("Pure integer returns empty letters and the number")
+    @Test("Pure integer in dollars returns empty letters and the number")
     func pureInteger() {
-        let result = separateNumbersAndLetters(from: "42")
+        let result = separateNumbersAndLetters(from: "$42")
         #expect(result.letters == "")
         #expect(result.number == 42.0)
     }
@@ -385,7 +385,7 @@ struct SeparateNumbersAndLettersTests {
 
     @Test("Integer value is returned as a Double")
     func integerReturnedAsDouble() {
-        let result = separateNumbersAndLetters(from: "Coffee 5")
+        let result = separateNumbersAndLetters(from: "Coffee $5")
         #expect(result.number == 5.0)
     }
 
@@ -395,22 +395,23 @@ struct SeparateNumbersAndLettersTests {
         #expect(result.letters == "Lunch")
     }
 
-    @Test("Only the first number is extracted when multiple exist")
-    func firstNumberExtracted() {
-        let result = separateNumbersAndLetters(from: "Item 5 qty 3")
-        #expect(result.number == 5.0)
+    @Test("Only the number in dollars is extracted when multiple exist")
+    func numberInDollarsExtracted() {
+        let result = separateNumbersAndLetters(from: "Item 5 qty $3")
+        #expect(result.letters == "Item 5 qty")
+        #expect(result.number == 3.0)
     }
 
-    @Test("Zero is a valid number")
-    func zeroIsValid() {
-        let result = separateNumbersAndLetters(from: "0")
-        #expect(result.number == 0.0)
-        #expect(result.letters == "")
+    @Test("Zero is no amount and stays")
+    func zeroStays() {
+        let result = separateNumbersAndLetters(from: "$0")
+        #expect(result.number == nil)
+        #expect(result.letters == "$0")
     }
 
     @Test("Number with no decimal point is parsed")
     func wholeNumberParsed() {
-        let result = separateNumbersAndLetters(from: "Groceries 150")
+        let result = separateNumbersAndLetters(from: "Groceries $150")
         #expect(result.letters == "Groceries")
         #expect(result.number == 150.0)
     }

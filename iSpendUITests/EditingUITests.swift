@@ -182,6 +182,14 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(listField("food").waitForExistence(timeout: 5))
         XCTAssertFalse(listField("Transport").exists)
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == 'bills'")).count, 1)
+
+        // A new one that was typed but not entered.
+        let newField = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add Category'")).firstMatch
+        for _ in 1...4 where !newField.isHittable { app.swipeUp() }
+        newField.tap()
+        newField.typeText("Pets")
+        reopenCategories()
+        XCTAssertTrue(listField("Pets").waitForExistence(timeout: 5))
     }
 
     private let alreadyInListText = "This is already in the list."
@@ -235,12 +243,14 @@ final class EditingUITests: ISpendUITestCase {
         dismissError(starting: "Nothing was deleted")
         waitUntilHittable(listField("Food"))
 
-        // Done with a row still being typed in: said once, then it lets go.
+        // Done with a row still being typed in tries again each time.
         replaceText(in: listField("Food"), with: "Meals")
-        app.navigationBars["Categories"].buttons["Done"].tap()
-        dismissError(starting: "The list could not be saved")
-        XCTAssertTrue(listField("Meals").exists, "What was typed stays")
-        app.navigationBars["Categories"].buttons["Done"].tap()
+        for _ in 1...2 {
+            app.navigationBars["Categories"].buttons["Done"].tap()
+            dismissError(starting: "The list could not be saved")
+            XCTAssertTrue(listField("Meals").exists, "What was typed stays")
+        }
+        discardChanges()
         XCTAssertTrue(app.navigationBars["Categories"].waitForNonExistence(timeout: 5))
     }
 
@@ -262,6 +272,23 @@ final class EditingUITests: ISpendUITestCase {
         discardChanges()
         XCTAssertTrue(app.navigationBars["iSpend"].waitForExistence(timeout: 5))
         XCTAssertFalse(row(containing: "Boat").exists)
+    }
+
+    /// iCloud's copy of the budget takes the place of the one being edited.
+    func testBudgetTypedWhileICloudDeliversIsKept() {
+        launch()
+        budgetButton(showing: "$0.00").tap()
+        let field = app.textFields["money-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        replaceText(in: field, with: "400")
+        notify_post("iSpend.uitesting.synced-budget")
+        // The main screen behind the sheet shows when it has arrived.
+        XCTAssertTrue(budgetButton(showing: "$50.00").waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "400")
+        app.navigationBars["Edit Budget"].buttons["Save"].tap()
+        XCTAssertTrue(budgetButton(showing: "$400.00").waitForExistence(timeout: 5))
+        relaunch()
+        XCTAssertTrue(budgetButton(showing: "$400.00").waitForExistence(timeout: 5))
     }
 
     /// Behind each sheet of the main screen in turn.

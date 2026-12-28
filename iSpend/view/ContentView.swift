@@ -31,6 +31,13 @@ enum ExpenseEditorTarget: Identifiable {
     }
 }
 
+/// Which budget is being edited. Not the stored budget itself: when iCloud
+/// delivers another copy meanwhile, that one can be the copy that stays.
+private struct BudgetToEdit: Identifiable {
+    let type: Int
+    var id: Int { type }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     private let problems: AppProblems
@@ -95,7 +102,7 @@ struct ContentView: View {
 
     @State private var editorTarget: ExpenseEditorTarget?
     @State private var showingSettings: Bool = false
-    @State private var budgetToEdit: BudgetModel?
+    @State private var budgetToEdit: BudgetToEdit?
     /// True until a sheet has gone from the screen, which takes longer than
     /// the values above.
     @State private var isCovered = false
@@ -206,8 +213,10 @@ struct ContentView: View {
             }
             .alert(problem: nextProblem, canShow: !hasSheet && !isCovered)
             .onChange(of: hasSheet) { if hasSheet { isCovered = true } }
-            .sheet(item: $budgetToEdit, onDismiss: uncover) { budget in
-                BudgetAmountEditor(budget: budget)
+            .sheet(item: $budgetToEdit, onDismiss: uncover) { target in
+                if let budget = target.type == NECESSARY ? necessaryBudget : discretionaryBudget {
+                    BudgetAmountEditor(budget: budget)
+                }
             }
             .sheet(item: $editorTarget, onDismiss: uncover) { target in
                 ExpenseModelViewEditor(target: target)
@@ -223,7 +232,7 @@ struct ContentView: View {
     private func uncover() { isCovered = hasSheet }
 
     private func summary(of expenses: [ExpenseModel], budget: BudgetModel) -> some View {
-        SummaryView(expenses: expenses, budget: budget, problem: $windowProblem) { budgetToEdit = budget }
+        SummaryView(expenses: expenses, budget: budget, problem: $windowProblem) { budgetToEdit = BudgetToEdit(type: budget.type) }
     }
 
     /// With a + for a new expense, if the section holds expenses of one `type`.

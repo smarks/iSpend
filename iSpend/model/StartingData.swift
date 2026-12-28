@@ -136,13 +136,21 @@ extension ModelContainer {
 }
 
 #if DEBUG
-extension AppProblems {
-    /// Lets a UI test report a problem at the moment it chooses.
-    func reportWhenUITestAsks() {
+extension StartingData {
+    /// Lets a UI test choose the moment of what otherwise just happens.
+    func obeyUITests() {
         guard ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+        when("problem") { $0.problems.report(.startingDataFailed, "UI test") }
+        when("synced-budget") {
+            $0.context.insert(BudgetModel(type: NECESSARY, amount: 50))
+            $0.handle(.received)
+        }
+    }
+
+    private func when(_ name: String, _ action: @escaping @MainActor (StartingData) -> Void) {
         var token: Int32 = 0
-        notify_register_dispatch("iSpend.uitesting.problem", &token, .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.report(.startingDataFailed, "UI test") }
+        notify_register_dispatch("iSpend.uitesting.\(name)", &token, .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { action(self) } }
         }
     }
 }

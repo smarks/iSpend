@@ -21,8 +21,9 @@ struct EditableListManager: View {
     @State private var newItemText = ""
     @State private var editMode: EditMode = .inactive
     @State private var saveProblem: String?
-    /// What was typed in the rows and not tried yet.
+    /// What was typed in the rows and is not stored yet.
     @State private var unsaved: [PersistentIdentifier: String] = [:]
+    @State private var hasFailed = false
 
     init(title: LocalizedStringKey, itemType: Int, placeholder: LocalizedStringKey = "New Item") {
         self.title = title
@@ -56,6 +57,10 @@ struct EditableListManager: View {
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarLeading) {
                     Button("Done", action: finish)
+                    // Otherwise there is no way out while nothing can be saved.
+                    if hasFailed, hasUnsavedText {
+                        CancelEditingButton(hasChanges: true, close: discard)
+                    }
                 }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     EditButton()
@@ -64,19 +69,22 @@ struct EditableListManager: View {
             .environment(\.editMode, $editMode)
             .alert(problem: $saveProblem)
         }
-        .interactiveDismissDisabled(!unsavedItems.isEmpty)
+        .interactiveDismissDisabled(hasUnsavedText)
+        .onChange(of: saveProblem) { if saveProblem != nil { hasFailed = true } }
     }
+
+    private var hasUnsavedText: Bool { !unsavedItems.isEmpty || !newItemText.isEmpty }
 
     private var unsavedItems: [EditableListItem] {
         items.filter { item in unsaved[item.persistentModelID].map { $0 != item.text } ?? false }
     }
 
-    /// Saves the row that is still being typed in, which would otherwise save
-    /// itself too late to say that it could not. A name that is refused is let
-    /// go, since its row says why. So is one that failed before.
+    /// Saves what is still being typed first: once this screen has gone, nothing
+    /// can say that it failed. A text that is refused is let go, since the
+    /// reason stands under it.
     private func finish() {
         for item in unsavedItems {
-            guard let text = unsaved.removeValue(forKey: item.persistentModelID) else { continue }
+            guard let text = unsaved[item.persistentModelID] else { continue }
             do {
                 try DataStore.rename(item, to: text.trimmingCharacters(in: .whitespacesAndNewlines), in: modelContext)
             } catch {
@@ -84,6 +92,13 @@ struct EditableListManager: View {
                 return
             }
         }
+        addItem()
+        if saveProblem == nil { dismiss() }
+    }
+
+    private func discard() {
+        // The row being typed in saves only what is in here.
+        unsaved = [:]
         dismiss()
     }
 
@@ -185,13 +200,15 @@ struct EditableListRow: View {
     }
 
     private func saveChanges() {
-        guard isItemStored, editedText != item.text, problem == nil else { return }
+        guard isItemStored, unsaved[item.persistentModelID] != nil, editedText != item.text, problem == nil else { return }
         let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Also when only spaces were added, which are not kept.
         guard text != item.text else { return editedText = item.text }
-        unsaved[item.persistentModelID] = nil
         do {
-            if try DataStore.rename(item, to: text, in: modelContext) { editedText = text }
+            if try DataStore.rename(item, to: text, in: modelContext) {
+                editedText = text
+                unsaved[item.persistentModelID] = nil
+            }
         } catch {
             saveProblem = Message.listSaveFailed.text(error.localizedDescription)
         }

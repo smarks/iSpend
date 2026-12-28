@@ -39,7 +39,7 @@ struct iSpendApp: App {
             problems: problems
         )
         #if DEBUG
-        problems.reportWhenUITestAsks()
+        startingData.obeyUITests()
         #endif
     }
 

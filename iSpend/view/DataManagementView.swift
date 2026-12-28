@@ -182,7 +182,6 @@ struct DataManagementView: View {
     #else
     private func exportData() {
         do {
-            deleteExportedFile()
             let url = FileManager.default.temporaryDirectory.appending(path: Self.exportName(on: Date()))
             try ExpenseCSV.text(for: expenses).write(to: url, atomically: true, encoding: .utf8)
             exportURL = url
@@ -198,8 +197,11 @@ struct DataManagementView: View {
         exportURL = nil
         do {
             try FileManager.default.removeItem(at: url)
+        } catch CocoaError.fileNoSuchFile {
+            // Sharing can move it, and then nothing stays behind.
         } catch {
-            print("Could not delete the exported file: \(error)")
+            errorMessage = Message.exportNotDeleted.text(error.localizedDescription)
+            showErrorAlert = true
         }
     }
     #endif

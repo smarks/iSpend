@@ -79,7 +79,11 @@ enum DataStore {
                     try FileManager.default.removeItem(atPath: url.path + suffix)
                 }
             }
-            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            // As when no store on the device can be opened.
+            let isLost = arguments.contains("--uitesting-in-memory")
+            let configuration = isLost
+                ? Kind.inMemory.configuration
+                : ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
             let container = try ModelContainer(for: schema, configurations: [configuration])
             if arguments.contains("--uitesting-duplicate") {
                 let context = ModelContext(container)
@@ -228,14 +232,27 @@ enum DataStore {
     /// stays behind to be saved later by something else. Earlier unsaved changes
     /// are saved first, so that undoing this one cannot take them with it.
     static func allOrNothing(in context: ModelContext, _ change: () throws -> Void) throws {
-        if context.hasChanges { try context.save() }
+        try saveChanges(in: context)
         do {
             try change()
-            try context.save()
+            try saveChanges(in: context)
         } catch {
             context.rollback()
             throw error
         }
+    }
+
+    private static func saveChanges(in context: ModelContext) throws {
+        guard context.hasChanges else { return }
+        #if DEBUG
+        // Lets a UI test see what the app does when nothing can be saved.
+        if ProcessInfo.processInfo.arguments.contains("--uitesting-failing") { throw CocoaError(.fileWriteOutOfSpace) }
+        #endif
+        try context.save()
+    }
+
+    static func delete(_ models: [some PersistentModel], in context: ModelContext) throws {
+        try allOrNothing(in: context) { models.forEach(context.delete) }
     }
 
     /// Puts the budgets back to how they start. They are changed, not deleted,
@@ -390,17 +407,5 @@ extension Collection where Element: Duplicable {
     /// The copy that stays when these are duplicates, the same on every device.
     var kept: Element? {
         self.min { (-$0.worthKeeping, $0.id.uuidString) < (-$1.worthKeeping, $1.id.uuidString) }
-    }
-}
-
-extension ModelContext {
-    /// Saves now, instead of leaving the change to an autosave that may not
-    /// come before the app ends.
-    func saveNow() {
-        do {
-            try save()
-        } catch {
-            print("Could not save: \(error)")
-        }
     }
 }

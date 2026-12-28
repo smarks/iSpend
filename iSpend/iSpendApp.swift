@@ -14,33 +14,38 @@ struct iSpendApp: App {
     private let sharedModelContainer = DataStore.makeContainer()
     private let startingData: StartingData
 
-    /// What went wrong before the first screen, for that screen to say.
-    @State private var startupProblem: String?
+    @State private var problems: AppProblems
 
     init() {
         let context = sharedModelContainer.mainContext
-        var problem: String?
+        let problems = AppProblems()
+        let isStoreKept = sharedModelContainer.isKept
+        if !isStoreKept { problems.report(.storeNotOpened) }
         do {
             // Before the defaults, which are only for someone with no data.
             try Version1Data.bringOver(
                 from: DataStore.defaults,
                 into: context,
-                isStoreKept: !sharedModelContainer.configurations.contains(where: \.isStoredInMemoryOnly)
+                isStoreKept: isStoreKept
             )
         } catch {
             print("Could not bring over the data from version 1: \(error)")
-            problem = Message.version1DataFailed.text()
+            problems.report(.version1DataFailed)
         }
-        _startupProblem = State(initialValue: problem)
+        _problems = State(initialValue: problems)
         startingData = StartingData(
             context: context,
-            isSynced: sharedModelContainer.configurations.contains { $0.cloudKitContainerIdentifier != nil }
+            isSynced: sharedModelContainer.isSynced,
+            problems: problems
         )
+        #if DEBUG
+        startingData.obeyUITests()
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(startupProblem: $startupProblem)
+            ContentView(problems: problems)
                 .environment(\.addStartingLists, startingData.addListsNow)
         }
         .modelContainer(sharedModelContainer)

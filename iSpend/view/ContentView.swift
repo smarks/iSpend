@@ -31,14 +31,29 @@ enum ExpenseEditorTarget: Identifiable {
     }
 }
 
+/// Which budget is being edited. Not the stored budget itself: when iCloud
+/// delivers another copy meanwhile, that one can be the copy that stays.
+private struct BudgetToEdit: Identifiable {
+    let type: Int
+    var id: Int { type }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    /// What went wrong before this screen, or nil once it has been read. Shared
-    /// by every window, so it is told once.
-    @Binding var startupProblem: String?
+    private let problems: AppProblems
+    /// What went wrong in this window.
+    @State private var windowProblem: String?
 
-    init(startupProblem: Binding<String?>) {
-        _startupProblem = startupProblem
+    init(problems: AppProblems) {
+        self.problems = problems
+    }
+
+    private var nextProblem: Binding<String?> {
+        Binding {
+            windowProblem ?? problems.texts.first
+        } set: { _ in
+            if windowProblem != nil { windowProblem = nil } else { problems.dismissFirst() }
+        }
     }
 
     @Query(filter: #Predicate<ExpenseModel> { expense in expense.typeMap == NECESSARY }, sort: [SortDescriptor(\ExpenseModel.date)])
@@ -87,6 +102,12 @@ struct ContentView: View {
 
     @State private var editorTarget: ExpenseEditorTarget?
     @State private var showingSettings: Bool = false
+    @State private var budgetToEdit: BudgetToEdit?
+    /// True until a sheet has gone from the screen, which takes longer than
+    /// the values above.
+    @State private var isCovered = false
+
+    private var hasSheet: Bool { editorTarget != nil || showingSettings || budgetToEdit != nil }
     @State private var necessarySort = SortState()
     @State private var discretionarySort = SortState()
 
@@ -113,7 +134,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Necessary Expenses", type: NECESSARY)) {
                     if let necessaryBudget {
-                        SummaryView(expenses: necessaryExpensesInPeriod, budget: necessaryBudget)
+                        summary(of: necessaryExpensesInPeriod, budget: necessaryBudget)
                     }
                     Heading(sortState: $necessarySort)
                     if necessaryExpenses.isEmpty {
@@ -140,7 +161,7 @@ struct ContentView: View {
 
                 Section(header: sectionHeader("Discretionary Expenses", type: DISCRETIONARY)) {
                     if let discretionaryBudget {
-                        SummaryView(expenses: discretionaryExpensesInPeriod, budget: discretionaryBudget)
+                        summary(of: discretionaryExpensesInPeriod, budget: discretionaryBudget)
                     }
                     Heading(sortState: $discretionarySort)
                     if discretionaryExpenses.isEmpty {
@@ -187,23 +208,31 @@ struct ContentView: View {
                 do {
                     try DataStore.addMissingBudgets(in: modelContext)
                 } catch {
-                    print("Could not add the missing budgets: \(error)")
+                    problems.report(.startingDataFailed, error.localizedDescription)
                 }
             }
-            .alert("Error", isPresented: .constant(startupProblem != nil), presenting: startupProblem) { _ in
-                Button("OK", role: .cancel) { startupProblem = nil }
-            } message: { problem in
-                Text(problem)
+            .alert(problem: nextProblem, canShow: !hasSheet && !isCovered)
+            .onChange(of: hasSheet) { if hasSheet { isCovered = true } }
+            .sheet(item: $budgetToEdit, onDismiss: uncover) { target in
+                if let budget = target.type == NECESSARY ? necessaryBudget : discretionaryBudget {
+                    BudgetAmountEditor(budget: budget)
+                }
             }
-            .sheet(item: $editorTarget) { target in
+            .sheet(item: $editorTarget, onDismiss: uncover) { target in
                 ExpenseModelViewEditor(target: target)
                     .environment(\.modelContext, modelContext)
             }
-            .sheet(isPresented: $showingSettings) {
+            .sheet(isPresented: $showingSettings, onDismiss: uncover) {
                 SettingsView()
                     .environment(\.modelContext, modelContext)
             }
         }
+    }
+
+    private func uncover() { isCovered = hasSheet }
+
+    private func summary(of expenses: [ExpenseModel], budget: BudgetModel) -> some View {
+        SummaryView(expenses: expenses, budget: budget, problem: $windowProblem) { budgetToEdit = BudgetToEdit(type: budget.type) }
     }
 
     /// With a + for a new expense, if the section holds expenses of one `type`.
@@ -229,10 +258,11 @@ struct ContentView: View {
     }
 
     private func delete(from expenses: [ExpenseModel], at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(expenses[index])
+        do {
+            try DataStore.delete(offsets.map { expenses[$0] }, in: modelContext)
+        } catch {
+            windowProblem = Message.deleteFailed.text(error.localizedDescription)
         }
-        modelContext.saveNow()
     }
 }
 

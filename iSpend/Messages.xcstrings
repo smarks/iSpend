@@ -1,6 +1,52 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "budgetPeriodFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget period could not be changed: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La période du budget n’a pas pu être modifiée : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido cambiar el período del presupuesto: %@"
+          }
+        }
+      }
+    },
+    "budgetSaveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget could not be saved. What you entered is still here, so you can try again: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le budget n’a pas pu être enregistré. Votre saisie est toujours ici, vous pouvez donc réessayer : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar el presupuesto. Lo que has introducido sigue aquí, así que puedes intentarlo de nuevo: %@"
+          }
+        }
+      }
+    },
     "clipboardEmpty": {
       "extractionState": "manual",
       "localizations": {
@@ -484,6 +530,29 @@
         }
       }
     },
+    "deleteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was deleted: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été supprimé : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha eliminado nada: %@"
+          }
+        }
+      }
+    },
     "exportFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -503,6 +572,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Error al exportar: %@"
+          }
+        }
+      }
+    },
+    "exportNotDeleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app’s temporary copy of the exported expenses could not be deleted: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copie temporaire des dépenses exportées n’a pas pu être supprimée par l’app : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no ha podido eliminar su copia temporal de los gastos exportados: %@"
           }
         }
       }
@@ -848,6 +940,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se ha podido guardar el gasto. Sigue aquí, así que puedes intentarlo de nuevo: %@"
+          }
+        }
+      }
+    },
+    "startingDataFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iSpend could not save a change to its budgets and lists. It will try again later: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iSpend n’a pas pu enregistrer une modification de ses budgets et de ses listes. L’app réessaiera plus tard : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iSpend no ha podido guardar un cambio en sus presupuestos y listas. Lo intentará de nuevo más tarde: %@"
+          }
+        }
+      }
+    },
+    "storeNotOpened": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved data could not be opened, so it is not shown. Anything you add now will be lost when iSpend closes. Close iSpend and open it again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos données enregistrées n’ont pas pu être ouvertes et ne sont donc pas affichées. Tout ce que vous ajoutez maintenant sera perdu à la fermeture d’iSpend. Fermez iSpend, puis rouvrez-la."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido abrir tus datos guardados, así que no se muestran. Lo que añadas ahora se perderá al cerrar iSpend. Cierra iSpend y vuelve a abrirla."
           }
         }
       }

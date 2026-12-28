@@ -30,9 +30,9 @@ class ISpendUITestCase: XCTestCase {
 
     /// Ends the app at once and starts it again on the same store, so only
     /// what was really saved is still there.
-    func relaunch() {
+    func relaunch(adding arguments: [String] = []) {
         app.terminate()
-        start(["--uitesting"])
+        start(["--uitesting"] + arguments)
     }
 
     private func start(_ arguments: [String]) {
@@ -93,7 +93,9 @@ class ISpendUITestCase: XCTestCase {
     func openSettings(_ item: String) {
         app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
         let button = app.buttons[item]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Preferences and Settings"].waitForExistence(timeout: 5))
+        // With large text it can be below the edge of the screen.
+        for _ in 1...4 where !button.waitForExistence(timeout: 1) || !button.isHittable { app.swipeUp() }
         button.tap()
     }
 
@@ -126,5 +128,14 @@ class ISpendUITestCase: XCTestCase {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
         if !app.buttons[merge].waitForExistence(timeout: 3), allow.exists { allow.tap() }
         XCTAssertTrue(app.buttons[merge].waitForExistence(timeout: 5))
+    }
+
+    /// Reads the alert that starts with `text`. Another one may follow.
+    func dismissError(starting text: String) {
+        let alert = app.alerts["Error"]
+        let message = alert.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5), text)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(message.waitForNonExistence(timeout: 5), text)
     }
 }

@@ -199,11 +199,57 @@ struct ListChangeTests {
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == ["Drinks"])
     }
 
-    @Test("A row takes a rename from another device unless something was typed")
-    func remoteRename() {
-        #expect(EditableListRow.text(typed: "Food", before: "Food", after: "Groceries") == "Groceries")
-        #expect(EditableListRow.text(typed: "Meals", before: "Food", after: "Groceries") == "Meals")
-        #expect(EditableListRow.text(typed: "Food", before: "Food", after: nil) == "Food")
+    @Test("A rename from another device shows, unless something was typed")
+    func remoteRename() throws {
+        let context = try makeContext()
+        let item = EditableListItem(text: "Food", type: CATEGORY)
+        context.insert(item)
+        try context.save()
+        var unsaved = UnsavedTexts()
+        unsaved[item] = "Food "
+        try unsaved.save(item, in: context)
+        unsaved[item] = "Meals"
+        unsaved[item] = "Food"
+        #expect(!unsaved.contains(item), "Nothing is left of what was put back")
+        item.text = "Groceries"
+        #expect(unsaved[item] == "Groceries" && !unsaved.contains(item))
+
+        unsaved[item] = "Meals"
+        item.text = "Food"
+        #expect(unsaved[item] == "Meals")
+        try unsaved.save(item, in: context)
+        #expect(item.text == "Meals" && !unsaved.contains(item))
+        item.text = "Groceries"
+        #expect(unsaved[item] == "Groceries", "What was saved is not typed any more")
+    }
+
+    @Test("Saving all of them lets one have the name that another gives up")
+    func nameGivenUp() throws {
+        let context = try makeContext()
+        let items = ["Food", "Bills", "Pets"].map { EditableListItem(text: $0, type: CATEGORY) }
+        items.forEach(context.insert)
+        try context.save()
+        var unsaved = UnsavedTexts()
+        for (item, text) in zip(items, ["Bills", "Rent", "rent"]) { unsaved[item] = text }
+        try unsaved.save(items, in: context)
+        #expect(items.map(\.text) == ["Bills", "Rent", "Pets"])
+        #expect(items.map(unsaved.contains) == [false, false, true])
+    }
+
+    @Test("A refused text stays, and one for an item that is gone does not count")
+    func refusedStays() throws {
+        let context = try makeContext()
+        let items = ["Food", "Bills"].map { EditableListItem(text: $0, type: CATEGORY) }
+        items.forEach(context.insert)
+        try context.save()
+        var unsaved = UnsavedTexts()
+        unsaved[items[0]] = "bills"
+        try unsaved.save(items[0], in: context)
+        #expect(items[0].text == "Food" && unsaved[items[0]] == "bills" && unsaved.contains(items[0]))
+        try DataStore.delete([items[0]], in: context)
+        #expect(!unsaved.contains(items[0]))
+        try unsaved.save(items[0], in: context)
+        #expect(try context.fetch(FetchDescriptor<EditableListItem>()).map(\.text) == ["Bills"])
     }
 
     @Test("Renaming a reflection leaves the expenses alone")
@@ -230,7 +276,7 @@ struct StartingDataTests {
     @Test("Without iCloud everything is there at once")
     func notSynced() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: false)
+        let startingData = StartingData(context: context, isSynced: false, problems: AppProblems())
         #expect(!startingData.isWaitingForLists)
         #expect(try texts(CATEGORY, in: context).count == 6)
         #expect(try texts(MEDIATION, in: context).count == 12)
@@ -240,7 +286,7 @@ struct StartingDataTests {
     @Test("Lists that iCloud delivers are kept as they are, in any language")
     func listsArrive() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
         #expect(startingData.isWaitingForLists)
         #expect(try texts(CATEGORY, in: context).isEmpty)
         #expect(try context.fetchCount(FetchDescriptor<BudgetModel>()) == 2, "The main screen needs these at once")
@@ -258,7 +304,7 @@ struct StartingDataTests {
     ])
     func nothingArrives(step: StartingData.SyncStep) throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
         startingData.handle(step)
         startingData.handle(step)
         #expect(try texts(CATEGORY, in: context).count == 6)
@@ -268,7 +314,7 @@ struct StartingDataTests {
     @Test("When iCloud says nothing at all, the lists are added after a while", .timeLimit(.minutes(1)))
     func patienceEnds() async throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: .zero)
+        let startingData = StartingData(context: context, isSynced: true, patience: .zero, problems: AppProblems())
         #expect(startingData.isWaitingForLists)
         while startingData.isWaitingForLists { try await Task.sleep(for: .milliseconds(1)) }
         #expect(try texts(CATEGORY, in: context).count == 6)
@@ -277,7 +323,7 @@ struct StartingDataTests {
     @Test("A category typed during the wait joins the starting ones")
     func addingDuringTheWait() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
         startingData.addListsNow()
         #expect(try DataStore.addToList("Pets", type: CATEGORY, in: context) == "Pets")
         #expect(try DataStore.addToList("food", type: CATEGORY, in: context) == "Food")
@@ -288,7 +334,7 @@ struct StartingDataTests {
     @Test("A list emptied later stays empty while the app is open")
     func onlyAddedOnce() throws {
         let context = try makeContext()
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
         startingData.handle(.received)
         for item in try context.fetch(FetchDescriptor<EditableListItem>()) { context.delete(item) }
         startingData.handle(.received)
@@ -299,7 +345,7 @@ struct StartingDataTests {
     func duplicatesGoAtLaunch() throws {
         let context = try makeContext()
         for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
-        _ = StartingData(context: context, isSynced: false)
+        _ = StartingData(context: context, isSynced: false, problems: AppProblems())
         #expect(try texts(CATEGORY, in: context) == ["Food"])
     }
 
@@ -308,7 +354,7 @@ struct StartingDataTests {
         let context = try makeContext()
         for _ in 1...2 { context.insert(EditableListItem(text: "Food", type: CATEGORY)) }
         context.insert(EditableListItem(text: "Why now?", type: MEDIATION))
-        let startingData = StartingData(context: context, isSynced: true, patience: never)
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
         for _ in 1...2 { context.insert(BudgetModel(type: NECESSARY, amount: 0)) }
         #expect(!startingData.isWaitingForLists)
         startingData.handle(.failed)
@@ -440,6 +486,28 @@ struct AllOrNothingTests {
         }
         try context.save()
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.name) == ["Coffee"])
+    }
+
+    @Test("Deleting takes only what was asked for, at once")
+    func deletes() throws {
+        let coffee = ExpenseModel(name: "Coffee", amount: 4.5)
+        let context = try store(coffee)
+        context.insert(ExpenseModel(name: "Tea", amount: 3))
+        try DataStore.delete([coffee], in: context)
+        #expect(!context.hasChanges)
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.name) == ["Tea"])
+    }
+
+    @Test("Every problem is told, each kind once")
+    @MainActor
+    func problemsWait() {
+        let problems = AppProblems()
+        for _ in 1...2 { problems.report(.startingDataFailed, "full") }
+        problems.report(.storeNotOpened)
+        #expect(problems.texts == [Message.startingDataFailed.text("full"), Message.storeNotOpened.text()])
+        problems.dismissFirst()
+        problems.report(.startingDataFailed, "full")
+        #expect(problems.texts == [Message.storeNotOpened.text()])
     }
 
     @Test("Importing in place of the stored expenses")

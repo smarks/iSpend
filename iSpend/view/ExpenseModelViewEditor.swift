@@ -12,6 +12,7 @@ import SwiftData
 struct ExpenseModelViewEditor: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.addStartingLists) private var addStartingLists
 
     @Query(filter: #Predicate<EditableListItem> { item in item.type == CATEGORY })
@@ -187,7 +188,7 @@ struct ExpenseModelViewEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                HStack {
+                dynamicTypeSize.labelAndValue {
                     Text("Description:")
                     TextField("Name", text: $draft.name)
                         .focused($isFocused)
@@ -201,14 +202,14 @@ struct ExpenseModelViewEditor: View {
                 MoneyField(label: "Amount:", entry: $draft.amount)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
+                    dynamicTypeSize.labelAndValue {
                         Text("Priority:")
-                        Spacer()
                         Text(priorityLabel(draft.priority))
                             .fontWeight(.semibold)
                             .foregroundColor(typeColor)
                             .contentTransition(.numericText())
                             .animation(.easeInOut(duration: 0.15), value: draft.priority)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
 
                     HStack(spacing: 0) {
@@ -255,7 +256,6 @@ struct ExpenseModelViewEditor: View {
 
                 categoryPicker
             }
-            .ignoresSafeArea(.keyboard, edges: .bottom)
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 if messageToReflectOn.isEmpty {

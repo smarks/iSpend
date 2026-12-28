@@ -57,15 +57,11 @@ struct AboutView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 10) {
-                appTitle
-                appIconImage
-                appDescription
-                versionInformation
-                developerInformation
-                linksSection
+            // Scrolls only when the text is too large for the screen.
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
             }
-            .padding()
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,10 +74,24 @@ struct AboutView: View {
         }
     }
 
+    private var content: some View {
+        VStack(spacing: 10) {
+            appTitle
+            appIconImage
+            appDescription
+            versionInformation
+            developerInformation
+            linksSection
+        }
+        .multilineTextAlignment(.center)
+        .padding()
+        .frame(maxWidth: .infinity)
+    }
+
     private var appTitle: some View {
         Text(verbatim: "iSpend")
             .bold()
-            .font(.system(size: 18))
+            .font(.headline)
     }
 
     private var appIconImage: some View {
@@ -103,24 +113,24 @@ struct AboutView: View {
     private var appDescription: some View {
         Text("Thoughtful spending made easier")
             .italic()
-            .font(.system(size: 12))
+            .font(.caption)
     }
 
     private var versionInformation: some View {
         VStack {
             Text("Version \(version)")
-                .font(.system(size: 14))
+                .font(.footnote)
             Text("(build \(buildNumber))")
-                .font(.system(size: 12))
+                .font(.caption)
         }
     }
 
     private var developerInformation: some View {
         VStack {
             Text("Designed & Programmed by:")
-                .font(.system(size: 12))
+                .font(.caption)
             Text(verbatim: "Spencer Marks ⌭ Origami Software")
-                .font(.system(size: 12))
+                .font(.caption)
         }
     }
 
@@ -131,6 +141,6 @@ struct AboutView: View {
             Link("Privacy Policy", destination: AppInfo.privacyPolicyURL)
             Link("Thanks Paul", destination: URL(string: "https://www.hackingwithswift.com")!)
         }
-        .font(.system(size: 12))
+        .font(.caption)
     }
 }

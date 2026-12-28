@@ -17,7 +17,7 @@ struct MoneyField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            rowLayout {
+            dynamicTypeSize.labelAndValue {
                 Text(label)
                     .accessibilityHidden(true)
                 amountWithSymbol
@@ -30,13 +30,6 @@ struct MoneyField: View {
                     .accessibilityIdentifier("money-problem")
             }
         }
-    }
-
-    /// Beside the label, or under it at the largest text sizes.
-    private var rowLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout())
     }
 
     /// The field is as wide as what is typed in it, so the symbol sits against

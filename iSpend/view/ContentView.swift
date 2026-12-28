@@ -267,18 +267,37 @@ struct ContentView: View {
 }
 
 struct Heading: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Binding var sortState: SortState
 
     var body: some View {
         HStack {
             // Room for the row's dot and arrow, so the columns line up.
             Color.clear.frame(width: ExpenseModelView.dotWidth, height: 1)
-            columnHeader("Date",     field: .date)
-            columnHeader("Name",     field: .name)
-            columnHeader("Category", field: .category)
-            columnHeader("Amount",   field: .amount)
+            if ExpenseModelView.isStacked(dynamicTypeSize, horizontalSizeClass) {
+                VStack(spacing: 8) {
+                    HStack { dateAndName }
+                    HStack { categoryAndAmount }
+                }
+            } else {
+                dateAndName
+                categoryAndAmount
+            }
             ExpenseModelView.chevron.hidden()
         }
+    }
+
+    @ViewBuilder
+    private var dateAndName: some View {
+        columnHeader("Date", field: .date)
+        columnHeader("Name", field: .name)
+    }
+
+    @ViewBuilder
+    private var categoryAndAmount: some View {
+        columnHeader("Category", field: .category)
+        columnHeader("Amount", field: .amount)
     }
 
     private func columnHeader(_ title: LocalizedStringKey, field: SortField) -> some View {
@@ -293,7 +312,7 @@ struct Heading: View {
                 Text(title)
                     .fontWeight(.semibold)
                     .font(.subheadline)
-                    .oneLine()
+                    .oneLine(smallestScale: 0.4)
                 if sortState.field == field {
                     Image(systemName: sortState.ascending ? "chevron.up" : "chevron.down")
                         .font(.caption2)

@@ -39,39 +39,25 @@ struct OverviewView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(grandTotal, format: .localCurrency)
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .contentTransition(.numericText())
-                        .animation(.easeInOut(duration: 0.2), value: grandTotal)
-                    Text("\(totalCount) expenses")
-                        .font(.caption)
-                        .contentTransition(.numericText())
-                        .animation(.easeInOut(duration: 0.2), value: totalCount)
+            // Each figure takes a line of its own once the text is too large to share.
+            // All but the last are full size, or they would shrink instead.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    grandFigures.fixedSize()
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 8) { typeFigures(in: HStackLayout(spacing: 4)) }
+                        .fixedSize()
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 8) {
-                    HStack(spacing: 4) {
-                        Text("Necessary")
-                            .font(.caption)
-                        Text(necessaryTotal, format: .localCurrency)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .contentTransition(.numericText())
-                            .animation(.easeInOut(duration: 0.2), value: necessaryTotal)
-                    }
-                    HStack(spacing: 4) {
-                        Text("Discretionary")
-                            .font(.caption)
-                        Text(discretionaryTotal, format: .localCurrency)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .contentTransition(.numericText())
-                            .animation(.easeInOut(duration: 0.2), value: discretionaryTotal)
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    grandFigures.fixedSize()
+                    typeFigures(in: HStackLayout(spacing: 4)).fixedSize()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    grandFigures
+                    typeFigures(in: VStackLayout(alignment: .leading, spacing: 0))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             HStack {
@@ -89,5 +75,39 @@ struct OverviewView: View {
                 Spacer()
             }
         }
+    }
+
+    private var grandFigures: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            amount(grandTotal)
+                .font(.title2)
+                .fontWeight(.bold)
+            Text("\(totalCount) expenses")
+                .font(.caption)
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.2), value: totalCount)
+        }
+    }
+
+    /// What each type of expense comes to, its name and amount laid out in `layout`.
+    @ViewBuilder
+    private func typeFigures(in layout: some Layout) -> some View {
+        layout {
+            Text("Necessary").oneLine()
+            amount(necessaryTotal).fontWeight(.medium)
+        }
+        .font(.caption)
+        layout {
+            Text("Discretionary").oneLine()
+            amount(discretionaryTotal).fontWeight(.medium)
+        }
+        .font(.caption)
+    }
+
+    private func amount(_ total: Double) -> some View {
+        Text(total, format: .localCurrency)
+            .wholeAmount()
+            .contentTransition(.numericText())
+            .animation(.easeInOut(duration: 0.2), value: total)
     }
 }

@@ -145,8 +145,7 @@ struct SummaryView: View {
     private func statColumn(label: LocalizedStringKey, value: Text, color: Color) -> some View {
         VStack(alignment: .center, spacing: 2) {
             value
-                // Small enough for any amount: one that is cut short misleads.
-                .oneLine(smallestScale: 0.3)
+                .wholeAmount()
                 .font(.body)
                 .fontWeight(.bold)
                 .foregroundColor(color)
@@ -159,9 +158,21 @@ struct SummaryView: View {
     }
 }
 
+extension DynamicTypeSize {
+    /// A value beside its label, or under it at the largest text sizes.
+    var labelAndValue: AnyLayout {
+        isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
+    }
+}
+
 extension View {
     /// Shrinks text that is a little too wide instead of breaking it.
     func oneLine(smallestScale: CGFloat = 0.7) -> some View {
         lineLimit(1).minimumScaleFactor(smallestScale)
+    }
+
+    /// Small enough for any amount: one that is cut short misleads.
+    func wholeAmount() -> some View {
+        oneLine(smallestScale: 0.3)
     }
 }

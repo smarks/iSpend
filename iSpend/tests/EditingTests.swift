@@ -730,6 +730,18 @@ struct AboutTests {
     }
 }
 
+@Suite("Expense table")
+struct ExpenseTableTests {
+    @Test("Rows stack once the text is too large for the columns")
+    func stacks() {
+        #expect(!ExpenseModelView.isStacked(.xLarge, .compact))
+        #expect(ExpenseModelView.isStacked(.xxLarge, .compact))
+        #expect(!ExpenseModelView.isStacked(.xxxLarge, .regular), "An iPad has room")
+        #expect(ExpenseModelView.isStacked(.accessibility1, .regular))
+        #expect(!ExpenseModelView.isStacked(.large, nil))
+    }
+}
+
 @Suite("Budget draft")
 struct BudgetDraftTests {
     @Test("Changes reach the budget only when applied")

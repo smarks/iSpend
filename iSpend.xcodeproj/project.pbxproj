@@ -40,6 +40,7 @@
 		94B0A2012FE0000000680068 /* LanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F0A2012FE0000000680068 /* LanguageTests.swift */; };
 		68B0A5012FE0000000680068 /* MoneyEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */; };
 		94B0A3012FE0000000680068 /* LanguageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F0A3012FE0000000680068 /* LanguageUITests.swift */; };
+		94B0A3012FE0000000850085 /* LargeTextUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F0A3012FE0000000850085 /* LargeTextUITests.swift */; };
 		71B0A1012FE0000000710071 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A1012FE0000000710071 /* DataStore.swift */; };
 		71B0A2012FE0000000710071 /* ExpenseDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0A2012FE0000000710071 /* ExpenseDraft.swift */; };
 		71B0B1112FE0000000710071 /* Reflections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F0B1112FE0000000710071 /* Reflections.swift */; };
@@ -124,6 +125,7 @@
 		94F0A2012FE0000000680068 /* LanguageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageTests.swift; sourceTree = "<group>"; };
 		68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyEntryUITests.swift; sourceTree = "<group>"; };
 		94F0A3012FE0000000680068 /* LanguageUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageUITests.swift; sourceTree = "<group>"; };
+		94F0A3012FE0000000850085 /* LargeTextUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargeTextUITests.swift; sourceTree = "<group>"; };
 		71F0A1012FE0000000710071 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		71F0A2012FE0000000710071 /* ExpenseDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDraft.swift; sourceTree = "<group>"; };
 		71F0B1112FE0000000710071 /* Reflections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reflections.swift; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 				2270D4F32B9B8E4A004D26B8 /* iSpendUITests.swift */,
 				68F0A5012FE0000000680068 /* MoneyEntryUITests.swift */,
 				94F0A3012FE0000000680068 /* LanguageUITests.swift */,
+				94F0A3012FE0000000850085 /* LargeTextUITests.swift */,
 				71F0A8012FE0000000710071 /* ISpendUITestCase.swift */,
 				71F0A7012FE0000000710071 /* EditingUITests.swift */,
 				A5F0A3012FE0000001050105 /* UpdateUITests.swift */,
@@ -446,6 +449,7 @@
 				2270D4F42B9B8E4A004D26B8 /* iSpendUITests.swift in Sources */,
 				68B0A5012FE0000000680068 /* MoneyEntryUITests.swift in Sources */,
 				94B0A3012FE0000000680068 /* LanguageUITests.swift in Sources */,
+				94B0A3012FE0000000850085 /* LargeTextUITests.swift in Sources */,
 				71B0A8012FE0000000710071 /* ISpendUITestCase.swift in Sources */,
 				71B0A7012FE0000000710071 /* EditingUITests.swift in Sources */,
 				A5B0A3012FE0000001050105 /* UpdateUITests.swift in Sources */,

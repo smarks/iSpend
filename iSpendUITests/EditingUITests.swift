@@ -194,7 +194,7 @@ final class EditingUITests: ISpendUITestCase {
 
     func testRefusedTextIsStillThereAfterScrolling() {
         // Large text, so that the list is longer than the screen.
-        launch(adding: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        launch(adding: Self.largestText)
         openSettings("Reflections")
         let newField = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add Reflection'")).firstMatch
         for text in ["One", "Two"] {

@@ -276,9 +276,9 @@ struct Heading: View {
             // Room for the row's dot and arrow, so the columns line up.
             Color.clear.frame(width: ExpenseModelView.dotWidth, height: 1)
             if ExpenseModelView.isStacked(dynamicTypeSize, horizontalSizeClass) {
-                Grid(alignment: .leading, verticalSpacing: 8) {
-                    GridRow { dateAndName }
-                    GridRow { categoryAndAmount }
+                VStack(spacing: 8) {
+                    HStack { dateAndName }
+                    HStack { categoryAndAmount }
                 }
             } else {
                 dateAndName

@@ -29,8 +29,9 @@ final class LargeTextUITests: ISpendUITestCase {
     }
 
     func testTableIsReadableAndSorts() {
-        addExpense(named: "Apples", amount: "9.50")
+        // The cheap one is the newest, so it comes first until they are sorted.
         addExpense(named: "Bread", amount: "1970.93")
+        addExpense(named: "Apples", amount: "9.50")
         let list = app.collectionViews.firstMatch
         let category = app.buttons["Category"].firstMatch
         for _ in 1...6 where !category.exists || !category.isHittable { list.swipeUp(velocity: .slow) }
@@ -45,18 +46,27 @@ final class LargeTextUITests: ISpendUITestCase {
         XCTAssertTrue(dear.label.contains("$1,970.93"), dear.label)
     }
 
-    func testKeyboardLeavesTheAmountInSight() {
+    func testKeyboardLeavesTheFieldInSight() {
         openNewExpense(named: "Groceries")
-        let field = app.textFields["money-field"]
-        field.tap()
-        field.typeText("12")
+        let nameField = app.textFields["Name"]
+        XCTAssertLessThanOrEqual(app.staticTexts["Description:"].frame.maxY, nameField.frame.midY, "The name goes under its label")
         keepPicture("large-editor")
+        nameField.typeText("\n")
         let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        // In short steps, so that the field comes in at the bottom, where the keyboard will be.
+        let notes = app.textFields["Notes"]
+        for _ in 1...15 where !notes.exists || !notes.isHittable { dragUp(by: 100) }
+        notes.tap()
+        notes.typeText("x")
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY)
-        XCTAssertTrue(field.isHittable)
-        let label = app.staticTexts["Description:"].frame
-        XCTAssertLessThanOrEqual(label.maxY, app.textFields["Name"].frame.midY, "The name goes under its label")
+        keepPicture("large-notes")
+        XCTAssertLessThanOrEqual(notes.frame.maxY, keyboard.frame.minY)
+    }
+
+    private func dragUp(by distance: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
     func testReportsAmountsAreWhole() {
@@ -74,7 +84,7 @@ final class LargeTextUITests: ISpendUITestCase {
 
     func testAboutScrollsToItsLastLink() {
         openSettings("About")
-        let link = app.links["Thanks Paul"].exists ? app.links["Thanks Paul"] : app.buttons["Thanks Paul"]
+        let link = app.descendants(matching: .any)["Thanks Paul"].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         keepPicture("large-about")
         for _ in 1...4 where !link.isHittable { app.swipeUp() }

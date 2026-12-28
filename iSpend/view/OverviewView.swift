@@ -76,6 +76,7 @@ struct OverviewView: View {
             }
         }
     }
+
     private var grandFigures: some View {
         VStack(alignment: .leading, spacing: 2) {
             amount(grandTotal)

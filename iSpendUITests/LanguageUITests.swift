@@ -157,9 +157,6 @@ final class LanguageUITests: ISpendUITestCase {
     }
 
     private func keepPicture(_ name: String, _ words: Words) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "\(words.language)-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        keepPicture("\(words.language)-\(name)")
     }
 }

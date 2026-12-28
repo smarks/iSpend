@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ReportsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Query private var allExpenses: [ExpenseModel]
 
@@ -87,25 +88,29 @@ struct ReportsView: View {
                                 Circle()
                                     .fill(item.color)
                                     .frame(width: 10, height: 10)
-                                Text(ExpenseModel.label(forCategory: item.category))
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(item.total, format: .localCurrency)
-                                        .fontWeight(.medium)
-                                    if grandTotal > 0 {
-                                        Text(item.total / grandTotal, format: .percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                dynamicTypeSize.labelAndValue {
+                                    Text(ExpenseModel.label(forCategory: item.category))
+                                    VStack(alignment: .trailing, spacing: 2) {
+                                        Text(item.total, format: .localCurrency)
+                                            .fontWeight(.medium)
+                                            .wholeAmount()
+                                        if grandTotal > 0 {
+                                            Text(item.total / grandTotal, format: .percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
                                 }
                             }
                         }
-                        HStack {
+                        dynamicTypeSize.labelAndValue {
                             Text("Total")
                                 .fontWeight(.semibold)
-                            Spacer()
                             Text(grandTotal, format: .localCurrency)
                                 .fontWeight(.semibold)
+                                .wholeAmount()
+                                .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                         .padding(.top, 2)
                     }

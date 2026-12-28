@@ -10,10 +10,18 @@ import SwiftData
 import SwiftUI
 
 struct ExpenseModelView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let expenseModel: ExpenseModel
     var isInPeriod: Bool = true
 
     static let dotWidth: CGFloat = 7
+
+    /// Whether a quarter of the width is too little to read. The headings follow
+    /// the rows in this.
+    static func isStacked(_ textSize: DynamicTypeSize, _ width: UserInterfaceSizeClass?) -> Bool {
+        textSize.isAccessibilitySize || (width == .compact && textSize >= .xxLarge)
+    }
 
     /// The arrow that says a row opens. The headings hold the same space.
     static var chevron: some View {
@@ -41,25 +49,61 @@ struct ExpenseModelView: View {
                 .fill(priorityColor)
                 .frame(width: Self.dotWidth, height: Self.dotWidth)
 
-            Text(expenseModel.date, format: .dateTime.month(.twoDigits).day(.twoDigits))
-                .fontWeight(.regular).font(.caption)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(expenseModel.name)
-                .fontWeight(.regular).font(.caption)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(expenseModel.categoryLabel)
-                .fontWeight(.regular).font(.caption)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(expenseModel.amount, format: .localCurrency)
-                .fontWeight(.regular).font(.caption)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if Self.isStacked(dynamicTypeSize, horizontalSizeClass) { stacked } else { columns }
 
             Self.chevron
         }
         .contentShape(Rectangle())
         .opacity(isInPeriod ? 1.0 : 0.35)
+    }
+
+    private var columns: some View {
+        Group {
+            date
+            name
+            category
+            amount
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// For text too large for the columns.
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            name.fontWeight(.semibold)
+            category
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    date.fixedSize()
+                    Spacer()
+                    amount.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    date
+                    amount
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var date: some View {
+        Text(expenseModel.date, format: .dateTime.month(.twoDigits).day(.twoDigits))
+            .font(.caption)
+            .oneLine()
+    }
+
+    private var name: some View {
+        Text(expenseModel.name).font(.caption)
+    }
+
+    private var category: some View {
+        Text(expenseModel.categoryLabel).font(.caption)
+    }
+
+    private var amount: some View {
+        Text(expenseModel.amount, format: .localCurrency)
+            .font(.caption)
+            .wholeAmount()
     }
 }

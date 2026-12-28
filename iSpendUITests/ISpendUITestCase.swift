@@ -10,6 +10,8 @@ class ISpendUITestCase: XCTestCase {
     /// Opens the UI tests' own store, emptied first: see DataStore.
     static let freshStore = ["--uitesting", "--uitesting-fresh"]
 
+    static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
     var app: XCUIApplication!
     private var region = "en_US"
     private var language = "en"
@@ -137,5 +139,12 @@ class ISpendUITestCase: XCTestCase {
         XCTAssertTrue(message.waitForExistence(timeout: 5), text)
         alert.buttons["OK"].tap()
         XCTAssertTrue(message.waitForNonExistence(timeout: 5), text)
+    }
+
+    func keepPicture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

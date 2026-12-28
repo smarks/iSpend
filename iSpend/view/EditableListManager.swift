@@ -165,8 +165,7 @@ struct EditableListRow: View {
         // Also when only spaces were added, which are not kept.
         guard text != item.text else { return editedText = item.text }
         do {
-            try DataStore.rename(item, to: text, in: modelContext)
-            editedText = text
+            if try DataStore.rename(item, to: text, in: modelContext) { editedText = text }
         } catch {
             saveProblem = Message.listSaveFailed.text(error.localizedDescription)
         }

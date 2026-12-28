@@ -166,12 +166,25 @@ final class EditingUITests: ISpendUITestCase {
         listField("Food").swipeLeft()
         app.buttons["Delete"].tap()
         XCTAssertTrue(alreadyInList.waitForNonExistence(timeout: 5))
+
+        // Two that wait for the same name: only one can have it.
+        replaceText(in: listField("Shopping"), with: "bills\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        replaceText(in: listField("Other"), with: "bills\n")
+        XCTAssertTrue(app.staticTexts.matching(identifier: alreadyInListText).element(boundBy: 1).waitForExistence(timeout: 5))
+        listField("Bills").swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(listField("Bills").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(alreadyInList.exists, "The second one still waits")
+
         reopenCategories()
         XCTAssertTrue(listField("food").waitForExistence(timeout: 5))
         XCTAssertFalse(listField("Transport").exists)
+        XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == 'bills'")).count, 1)
     }
 
-    private var alreadyInList: XCUIElement { app.staticTexts["This is already in the list."] }
+    private let alreadyInListText = "This is already in the list."
+    private var alreadyInList: XCUIElement { app.staticTexts[alreadyInListText].firstMatch }
 
     private func reopenCategories() {
         app.navigationBars["Categories"].buttons["Done"].tap()

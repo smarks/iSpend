@@ -165,6 +165,19 @@ struct ListChangeTests {
         #expect(expenses.map(\.category) == ["Groceries", "Transport", NO_CATEGORY])
     }
 
+    @Test("Of two categories waiting for the same name, only one gets it")
+    func onlyOneGetsTheName() throws {
+        let context = try makeContext()
+        let items = ["Transport", "Bills"].map { EditableListItem(text: $0, type: CATEGORY) }
+        items.forEach(context.insert)
+        context.insert(EditableListItem(text: "Food", type: MEDIATION))
+        context.insert(ExpenseModel(name: "Rent", amount: 1, category: "Bills"))
+        #expect(try DataStore.rename(items[0], to: "Food", in: context))
+        #expect(try !DataStore.rename(items[1], to: "food", in: context))
+        #expect(items.map(\.text) == ["Food", "Bills"])
+        #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == ["Bills"])
+    }
+
     @Test("Renaming a listed None gives no expense a category")
     func listedNone() throws {
         let context = try makeContext()

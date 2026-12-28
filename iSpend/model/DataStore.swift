@@ -140,7 +140,15 @@ enum DataStore {
 
     /// Changes a category or reflection. The expenses in a category, which hold
     /// its name, go along with it.
-    static func rename(_ item: EditableListItem, to text: String, in context: ModelContext) throws {
+    ///
+    /// - Returns: Whether the list takes the text. What a screen shows can be
+    ///   older than the list, so that is settled here.
+    @discardableResult
+    static func rename(_ item: EditableListItem, to text: String, in context: ModelContext) throws -> Bool {
+        let type = item.type
+        let others = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+            .filter { $0 !== item }.map(\.text)
+        guard problem(withListText: text, type: type, beside: others) == nil else { return false }
         try allOrNothing(in: context) {
             let old = item.text
             item.text = text
@@ -152,6 +160,7 @@ enum DataStore {
                 expense.category = text
             }
         }
+        return true
     }
 
     static func isAnyListEmpty(in context: ModelContext) throws -> Bool {

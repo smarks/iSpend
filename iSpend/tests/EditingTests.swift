@@ -199,11 +199,41 @@ struct ListChangeTests {
         #expect(try context.fetch(FetchDescriptor<ExpenseModel>()).map(\.category) == ["Drinks"])
     }
 
-    @Test("A row takes a rename from another device unless something was typed")
-    func remoteRename() {
-        #expect(EditableListRow.text(typed: "Food", before: "Food", after: "Groceries") == "Groceries")
-        #expect(EditableListRow.text(typed: "Meals", before: "Food", after: "Groceries") == "Meals")
-        #expect(EditableListRow.text(typed: "Food", before: "Food", after: nil) == "Food")
+    @Test("A rename from another device shows, unless something was typed")
+    func remoteRename() throws {
+        let context = try makeContext()
+        let item = EditableListItem(text: "Food", type: CATEGORY)
+        context.insert(item)
+        var unsaved = UnsavedTexts()
+        unsaved[item] = "Food "
+        try unsaved.save(item, in: context)
+        unsaved[item] = "Meals"
+        unsaved[item] = "Food"
+        #expect(!unsaved.contains(item), "Nothing is left of what was put back")
+        item.text = "Groceries"
+        #expect(unsaved[item] == "Groceries" && !unsaved.contains(item))
+
+        unsaved[item] = "Meals"
+        item.text = "Food"
+        #expect(unsaved[item] == "Meals")
+        try unsaved.save(item, in: context)
+        #expect(item.text == "Meals" && !unsaved.contains(item))
+    }
+
+    @Test("A refused text stays, and one for an item that is gone does not count")
+    func refusedStays() throws {
+        let context = try makeContext()
+        let items = ["Food", "Bills"].map { EditableListItem(text: $0, type: CATEGORY) }
+        items.forEach(context.insert)
+        try context.save()
+        var unsaved = UnsavedTexts()
+        unsaved[items[0]] = "bills"
+        try unsaved.save(items[0], in: context)
+        #expect(items[0].text == "Food" && unsaved[items[0]] == "bills" && unsaved.contains(items[0]))
+        try DataStore.delete([items[0]], in: context)
+        #expect(!unsaved.contains(items[0]))
+        try unsaved.save(items[0], in: context)
+        #expect(try context.fetch(FetchDescriptor<EditableListItem>()).map(\.text) == ["Bills"])
     }
 
     @Test("Renaming a reflection leaves the expenses alone")

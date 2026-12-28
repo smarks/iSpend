@@ -93,7 +93,9 @@ class ISpendUITestCase: XCTestCase {
     func openSettings(_ item: String) {
         app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
         let button = app.buttons[item]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Preferences and Settings"].waitForExistence(timeout: 5))
+        // With large text it can be below the edge of the screen.
+        for _ in 1...4 where !button.waitForExistence(timeout: 1) || !button.isHittable { app.swipeUp() }
         button.tap()
     }
 

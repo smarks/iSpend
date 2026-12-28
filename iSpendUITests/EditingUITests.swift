@@ -192,6 +192,26 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(listField("Pets").waitForExistence(timeout: 5))
     }
 
+    func testRefusedTextIsStillThereAfterScrolling() {
+        // Large text, so that the list is longer than the screen.
+        launch(adding: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openSettings("Reflections")
+        let newField = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add Reflection'")).firstMatch
+        for text in ["One", "Two"] {
+            for _ in 1...8 where !newField.exists || !newField.isHittable { app.swipeUp() }
+            newField.tap()
+            newField.typeText(text + "\n")
+            XCTAssertTrue(listField(text).waitForExistence(timeout: 5))
+        }
+        replaceText(in: listField("Two"), with: "one\n")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5))
+        for _ in 1...8 where listField("one").exists { app.swipeDown() }
+        XCTAssertFalse(listField("one").exists, "The row has to leave the screen")
+        for _ in 1...8 where !listField("one").exists { app.swipeUp() }
+        XCTAssertTrue(listField("one").exists)
+        XCTAssertTrue(alreadyInList.exists)
+    }
+
     private let alreadyInListText = "This is already in the list."
     private var alreadyInList: XCUIElement { app.staticTexts[alreadyInListText].firstMatch }
 

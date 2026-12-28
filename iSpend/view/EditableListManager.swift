@@ -21,8 +21,7 @@ struct EditableListManager: View {
     @State private var newItemText = ""
     @State private var editMode: EditMode = .inactive
     @State private var saveProblem: String?
-    /// What was typed in the rows and is not stored yet.
-    @State private var unsaved: [PersistentIdentifier: String] = [:]
+    @State private var unsaved = UnsavedTexts()
     @State private var hasFailed = false
 
     init(title: LocalizedStringKey, itemType: Int, placeholder: LocalizedStringKey = "New Item") {
@@ -73,20 +72,15 @@ struct EditableListManager: View {
         .onChange(of: saveProblem) { if saveProblem != nil { hasFailed = true } }
     }
 
-    private var hasUnsavedText: Bool { !unsavedItems.isEmpty || !newItemText.isEmpty }
-
-    private var unsavedItems: [EditableListItem] {
-        items.filter { item in unsaved[item.persistentModelID].map { $0 != item.text } ?? false }
-    }
+    private var hasUnsavedText: Bool { items.contains(where: unsaved.contains) || !newItemText.isEmpty }
 
     /// Saves what is still being typed first: once this screen has gone, nothing
     /// can say that it failed. A text that is refused is let go, since the
     /// reason stands under it.
     private func finish() {
-        for item in unsavedItems {
-            guard let text = unsaved[item.persistentModelID] else { continue }
+        for item in items where unsaved.contains(item) {
             do {
-                try DataStore.rename(item, to: text.trimmingCharacters(in: .whitespacesAndNewlines), in: modelContext)
+                try unsaved.save(item, in: modelContext)
             } catch {
                 saveProblem = Message.listSaveFailed.text(error.localizedDescription)
                 return
@@ -98,7 +92,7 @@ struct EditableListManager: View {
 
     private func discard() {
         // The row being typed in saves only what is in here.
-        unsaved = [:]
+        unsaved = UnsavedTexts()
         dismiss()
     }
 
@@ -131,44 +125,57 @@ struct EditableListManager: View {
     }
 }
 
+/// What was typed for the items of a list and is not stored yet. The rows hold
+/// none of it, since a row that is scrolled away forgets what it holds.
+struct UnsavedTexts {
+    private var texts: [PersistentIdentifier: String] = [:]
+
+    /// The text to show: as typed, or else as stored. So a rename from another
+    /// device shows, unless something was typed here.
+    subscript(item: EditableListItem) -> String {
+        get { texts[item.persistentModelID] ?? item.storedText ?? "" }
+        set { texts[item.persistentModelID] = newValue == item.storedText ? nil : newValue }
+    }
+
+    func contains(_ item: EditableListItem) -> Bool {
+        guard let text = texts[item.persistentModelID], let storedText = item.storedText else { return false }
+        return text != storedText
+    }
+
+    /// Keeps the text here if the list refuses it or it cannot be stored.
+    mutating func save(_ item: EditableListItem, in context: ModelContext) throws {
+        guard contains(item) else { return }
+        let text = self[item].trimmingCharacters(in: .whitespacesAndNewlines)
+        // Spaces around it are not kept, so with only those there is no change.
+        let isStored = try text == item.storedText || DataStore.rename(item, to: text, in: context)
+        if isStored { texts[item.persistentModelID] = nil }
+    }
+}
+
+private extension EditableListItem {
+    /// Nil once the item is gone: deleted by another device, or merged away.
+    var storedText: String? { !isDeleted && modelContext != nil ? text : nil }
+}
+
 struct EditableListRow: View {
     let item: EditableListItem
     /// The other texts in the list.
     let others: [String]
     @Binding var saveProblem: String?
-    @Binding var unsaved: [PersistentIdentifier: String]
-    @State private var editedText: String
+    @Binding var unsaved: UnsavedTexts
     @FocusState private var isFocused: Bool
     @Environment(\.modelContext) private var modelContext
-
-    init(
-        item: EditableListItem, others: [String], saveProblem: Binding<String?>,
-        unsaved: Binding<[PersistentIdentifier: String]>
-    ) {
-        self.item = item
-        self.others = others
-        _saveProblem = saveProblem
-        _unsaved = unsaved
-        _editedText = State(initialValue: item.text)
-    }
 
     /// Stays, with the text as typed, until it is put right. The stored text is
     /// kept meanwhile.
     private var problem: Message? {
-        guard isItemStored, editedText != item.text else { return nil }
-        return DataStore.problem(withListText: editedText, type: item.type, beside: others)
+        guard unsaved.contains(item) else { return nil }
+        return DataStore.problem(withListText: unsaved[item], type: item.type, beside: others)
     }
-
-    /// The item can be gone: deleted by another device, or merged away.
-    private var isItemStored: Bool {
-        !item.isDeleted && item.modelContext != nil
-    }
-
-    private var storedText: String? { isItemStored ? item.text : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField("Item", text: $editedText)
+            TextField("Item", text: $unsaved[item])
                 .focused($isFocused)
                 .submitLabel(.done)
                 .onSubmit {
@@ -181,34 +188,15 @@ struct EditableListRow: View {
                 }
             if let problem { ProblemText(text: problem.text()) }
         }
-        .onChange(of: editedText) { unsaved[item.persistentModelID] = editedText }
-        .onChange(of: storedText) { oldText, newText in
-            editedText = Self.text(typed: editedText, before: oldText, after: newText)
-        }
         // What was in the way is gone, so what the row shows can be kept.
         .onChange(of: problem) { _, newProblem in
             if newProblem == nil, !isFocused { saveChanges() }
         }
     }
 
-    /// What the row shows once the stored text changes, as when another device
-    /// renames it. The old text must not be saved over that, but what someone
-    /// typed here stays.
-    static func text(typed: String, before: String?, after: String?) -> String {
-        guard let after, typed == before else { return typed }
-        return after
-    }
-
     private func saveChanges() {
-        guard isItemStored, unsaved[item.persistentModelID] != nil, editedText != item.text, problem == nil else { return }
-        let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Also when only spaces were added, which are not kept.
-        guard text != item.text else { return editedText = item.text }
         do {
-            if try DataStore.rename(item, to: text, in: modelContext) {
-                editedText = text
-                unsaved[item.persistentModelID] = nil
-            }
+            try unsaved.save(item, in: modelContext)
         } catch {
             saveProblem = Message.listSaveFailed.text(error.localizedDescription)
         }

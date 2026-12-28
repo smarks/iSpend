@@ -175,7 +175,7 @@ final class EditingUITests: ISpendUITestCase {
         listField("Bills").swipeLeft()
         app.buttons["Delete"].tap()
         XCTAssertTrue(listField("Bills").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(alreadyInList.exists, "The second one still waits")
+        XCTAssertTrue(alreadyInList.waitForExistence(timeout: 5), "The second one still waits")
 
         reopenCategories()
         XCTAssertTrue(listField("food").waitForExistence(timeout: 5))

@@ -43,6 +43,9 @@ enum Message: String, CaseIterable {
     case syncOff
     case syncOn
     case version1DataFailed
+    /// Not shown: words, separated by spaces, that mean a number in an expense's
+    /// name is not its amount in dollars.
+    case wordsNotForTheTotal
 
     func text(_ arguments: CVarArg...) -> String {
         Self.text(forKey: rawValue, arguments)

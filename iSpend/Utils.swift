@@ -30,15 +30,26 @@ func separateNumbersAndLetters(from input: String, locale: Locale = .current) ->
           money.hasSign || money.range.lowerBound == 0 || money.range.upperBound == words.count - 1
     else { return (whole, nil) }
 
-    let letters = words[..<money.range.lowerBound] + words[(money.range.upperBound + 1)...]
+    let rest = words[..<money.range.lowerBound] + words[(money.range.upperBound + 1)...]
+    let letters = rest.joined(separator: " ")
     // Another currency may belong to the number, and cents, as in "45.00, tip
     // 9.00", are a second amount.
-    guard !letters.contains(where: { word in
+    guard !rest.contains(where: { word in
         word.contains(where: \.isCurrencySymbol) || Locale.commonISOCurrencyCodes.contains(word)
-            || ["eur", "euro", "euros"].contains(word.lowercased())
             || word.contains(/[0-9][.,][0-9]{2}(?![0-9])/)
-    }) else { return (whole, nil) }
-    return (letters.joined(separator: " "), money.amount)
+    }), !isNotTheTotal(letters) else { return (whole, nil) }
+    return (letters, money.amount)
+}
+
+/// Whether the rest of a name says that its number is the price of one, as in
+/// "2x", "(x2)", "2 X" and "each", or is in euros. "iPhone X" and "4x4" do not.
+private func isNotTheTotal(_ letters: String) -> Bool {
+    let times = /\b[0-9]+ ?x\b|\bx ?[0-9]+\b/.ignoresCase().wordBoundaryKind(.simple)
+    if letters.contains(times) || letters.contains(/(^|\s)x(\s|$)/) { return true }
+    let telling = Set(Message.wordsNotForTheTotal.text().split(separator: " ").map(String.init))
+    return letters.lowercased().split(separator: " ").contains { word in
+        telling.contains(word.trimmingCharacters(in: .punctuationCharacters))
+    }
 }
 
 /// A number among the words of a name that has a dollar sign or cents.
@@ -73,11 +84,9 @@ private struct AmountInWords {
         let after = range.upperBound < words.count - 1 ? words[range.upperBound + 1] : ""
         func startsWithThreeDigits(_ word: String) -> Bool { word.prefix(while: \.isNumber).count == 3 }
 
-        // "Refund - $5", "$5 - 10", "12.50 %", "2 @ 3.50" and "2x 3.50", but not
-        // "iPhone X $999".
-        let isPartOfMore = [before, after].contains { $0.wholeMatch(of: /[0-9]*x[0-9]*/) != nil }
-            || [before.last, after.first].compactMap { $0 }.contains { character in
-                character.isMathSymbol || "-\u{2010}\u{2011}–—%#/*@".contains(character)
+        // "Refund - $5", "$5 - 10", "12.50 %" and "2 @ 3.50".
+        let isPartOfMore = before.last == "@" || [before.last, after.first].compactMap { $0 }.contains { character in
+                character.isMathSymbol || "-\u{2010}\u{2011}–—%#/*".contains(character)
             }
         // "1 250,99", "15 $ 999" and "12 50 $".
         let mayStartEarlier = before.last?.isNumber == true && (

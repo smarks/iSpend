@@ -111,7 +111,13 @@ struct AmountInNameTests {
         ("5$ café", "es_ES", "café", 5),
         ("12.50 USD lunch", "en_US", "lunch", 12.5),
         ("12.50 USDA steak", "en_US", "USDA steak", 12.5),
-        ("Beef 12 USDA prime", "en_US", "Beef USDA prime", 12)
+        ("7up 2.00", "en_US", "7up", 2),
+        ("2 for 1 pizza 12.50", "en_US", "2 for 1 pizza", 12.5),
+        ("iPhone 15 12.50", "en_US", "iPhone 15", 12.5),
+        ("iPhone 15 $999", "en_US", "iPhone 15", 999),
+        ("iPhone 15 $ 999", "en_US", "iPhone 15", 999),
+        ("Lunch $12 with Bob", "en_US", "Lunch with Bob", 12),
+        ("$ 12 USD lunch", "en_US", "lunch", 12)
     ])
     func isRead(text: String, region: String, name: String, amount: Double) {
         let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: region))
@@ -121,10 +127,22 @@ struct AmountInNameTests {
 
     @Test("Stays in the name when it could be read wrongly", arguments: [
         ("Café 4.50", "es_ES"), ("Télé 1 250", "fr_FR"), ("Lunch 12,50", "en_US"), ("Tele 1 250,99", "es_ES"),
-        ("TV 1'250", "de_CH"), ("TV 1 250", "en_US"), ("Trip 12.5.26", "en_US")
+        ("TV 1'250", "de_CH"), ("TV 1 250", "en_US"), ("Trip 12.5.26", "en_US"),
+        ("iPhone 15 999 $US", "fr_FR"), ("TV $1 250", "en_US"), ("Télé 1 250,99", "fr_FR")
     ])
     func isLeft(text: String, region: String) {
         let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: region))
+        #expect(result.letters == text)
+        #expect(result.number == nil)
+    }
+
+    @Test("Is not a number that is part of the name", arguments: [
+        "iPhone 15", "7up", "Coffee 5", "WD-40", "2 for 1 pizza", "Beef 12 USDA prime", "Cable 2.50 m",
+        "Cable 2.50m", "Firefox v3.50", "Lunch €12.50", "Lunch 12.50 €", "Lunch A$12.50", "Refund -12.50",
+        "Refund -$5", "Pens $5-10", "Free $0.00", "Lunch 12.50 tip 2.00", "TV 1,250", "42"
+    ])
+    func isPartOfTheName(text: String) {
+        let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: "en_US"))
         #expect(result.letters == text)
         #expect(result.number == nil)
     }

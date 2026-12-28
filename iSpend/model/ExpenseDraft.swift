@@ -58,7 +58,7 @@ struct ExpenseDraft: Equatable {
         }
     }
 
-    /// Moves a number typed in the name, as in "Lunch 12.50", to the amount.
+    /// Moves an amount typed in the name, as in "Lunch 12.50", to its field.
     mutating func takeAmountFromName() {
         guard amount.isEmpty else { return }
         let parts = separateNumbersAndLetters(from: name)

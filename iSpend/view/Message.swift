@@ -40,8 +40,14 @@ enum Message: String, CaseIterable {
     case storeNotOpened
     case syncChecking
     case syncError
+    case syncFailed
+    case syncNotOpened
+    case syncNotYet
     case syncOff
     case syncOn
+    case syncSignIn
+    case syncStorageFull
+    case syncUnreachable
     case version1DataFailed
     /// Not shown: words, separated by spaces, that mean a number in an expense's
     /// name is not its amount in dollars.

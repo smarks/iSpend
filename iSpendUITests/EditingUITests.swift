@@ -344,6 +344,28 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(expenseRow(named: "Coffee").exists)
     }
 
+    func testMissingSyncIsSaidAtLaunch() {
+        launch(adding: ["--uitesting-no-icloud"])
+        dismissError(starting: "iCloud sync could not be started")
+    }
+
+    func testSettingsShowTheLastSyncAndWhatWentWrong() {
+        launch(adding: ["--uitesting-synced"])
+        app.navigationBars["iSpend"].buttons.element(boundBy: 1).tap()
+        let nothingYet = app.staticTexts["Nothing has synced on this device yet"]
+        XCTAssertTrue(nothingYet.waitForExistence(timeout: 5))
+        let lastSync = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last sync:'")).firstMatch
+        XCTAssertFalse(lastSync.exists)
+        notify_post("iSpend.uitesting.sync-worked")
+        XCTAssertTrue(lastSync.waitForExistence(timeout: 5))
+        XCTAssertFalse(nothingYet.exists)
+        notify_post("iSpend.uitesting.sync-failed")
+        let full = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your iCloud storage is full'")).firstMatch
+        XCTAssertTrue(full.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastSync.exists, "It says how old the synced data is")
+        keepPicture("sync-failed")
+    }
+
     func testBudgetSetAfterResetSurvivesARelaunch() {
         launch()
         setBudget("400")

@@ -82,14 +82,10 @@ final class StartingData {
     }
 
     private func observeSync() {
-        observer = NotificationCenter.default.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-        ) { [weak self] notification in
-            let key = NSPersistentCloudKitContainer.eventNotificationUserInfoKey
-            guard let event = notification.userInfo?[key] as? NSPersistentCloudKitContainer.Event,
-                  let step = Self.step(type: event.type, hasEnded: event.endDate != nil, succeeded: event.succeeded)
+        observer = NSPersistentCloudKitContainer.onSyncEvent { [weak self] event in
+            guard let step = Self.step(type: event.type, hasEnded: event.endDate != nil, succeeded: event.succeeded)
             else { return }
-            MainActor.assumeIsolated { self?.handle(step) }
+            self?.handle(step)
         }
     }
 
@@ -140,18 +136,19 @@ extension StartingData {
     /// Lets a UI test choose the moment of what otherwise just happens.
     func obeyUITests() {
         guard ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
-        when("problem") { $0.problems.report(.startingDataFailed, "UI test") }
-        when("synced-budget") {
-            $0.context.insert(BudgetModel(type: NECESSARY, amount: 50))
-            $0.handle(.received)
+        whenUITest(says: "problem") { [weak self] in self?.problems.report(.startingDataFailed, "UI test") }
+        whenUITest(says: "synced-budget") { [weak self] in
+            self?.context.insert(BudgetModel(type: NECESSARY, amount: 50))
+            self?.handle(.received)
         }
     }
+}
 
-    private func when(_ name: String, _ action: @escaping @MainActor (StartingData) -> Void) {
-        var token: Int32 = 0
-        notify_register_dispatch("iSpend.uitesting.\(name)", &token, .main) { [weak self] _ in
-            MainActor.assumeIsolated { if let self { action(self) } }
-        }
+/// Calls `action` each time a UI test posts the notification `name`.
+func whenUITest(says name: String, _ action: @escaping @MainActor () -> Void) {
+    var token: Int32 = 0
+    notify_register_dispatch("iSpend.uitesting.\(name)", &token, .main) { _ in
+        MainActor.assumeIsolated { action() }
     }
 }
 #endif

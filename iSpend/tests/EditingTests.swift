@@ -3,6 +3,7 @@
 //  iSpendTests
 //
 
+import CloudKit
 import Foundation
 import SwiftData
 import Testing
@@ -727,6 +728,80 @@ struct AboutTests {
     func iconLoads() throws {
         let icon = try #require(AppIconProvider.appIcon())
         #expect(icon.size.width >= 60)
+    }
+}
+
+@Suite("Sync status")
+@MainActor
+struct SyncStatusTests {
+    private func makeDefaults() throws -> UserDefaults {
+        try #require(UserDefaults(suiteName: "sync-status-\(UUID().uuidString)"))
+    }
+
+    private func makeStatus(isSynced: Bool = true, account: SyncStatus.Account = .available) throws -> SyncStatus {
+        SyncStatus(isSynced: isSynced, account: account, defaults: try makeDefaults())
+    }
+
+    @Test("A sync that ended well is remembered, one that only began is not")
+    func remembersLastSync() throws {
+        let defaults = try makeDefaults()
+        let status = SyncStatus(isSynced: true, account: .available, defaults: defaults)
+        #expect(status.text == Message.syncNotYet.text())
+        status.record(.setup, endedAt: .now, succeeded: true)
+        status.record(.import, endedAt: nil, succeeded: false)
+        #expect(status.lastSync == nil && !status.hasProblem)
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        status.record(.import, endedAt: end, succeeded: true)
+        #expect(status.lastSync == end)
+        #expect(status.text == Message.syncOn.text())
+        #expect(SyncStatus(isSynced: true, defaults: defaults).lastSync == end)
+    }
+
+    @Test("A problem stays until the step that had it works")
+    func problemStays() throws {
+        let status = try makeStatus()
+        status.record(.export, endedAt: .now, succeeded: false, error: CKError(.quotaExceeded))
+        status.record(.import, endedAt: .now, succeeded: true)
+        #expect(status.text == Message.syncStorageFull.text())
+        status.record(.export, endedAt: .now, succeeded: true)
+        #expect(!status.hasProblem && status.text == Message.syncOn.text())
+    }
+
+    @Test("A setup problem is over once anything is sent or received")
+    func setupProblemEnds() throws {
+        let status = try makeStatus()
+        status.record(.setup, endedAt: .now, succeeded: false, error: CKError(.notAuthenticated))
+        #expect(status.text == Message.syncSignIn.text())
+        status.record(.import, endedAt: .now, succeeded: true)
+        #expect(!status.hasProblem)
+    }
+
+    @Test("Each kind of problem is said in words")
+    func kindsOfProblem() throws {
+        let status = try makeStatus()
+        let full = CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: ["record": CKError(.quotaExceeded)]])
+        let wrapped = NSError(domain: NSCocoaErrorDomain, code: 134_410, userInfo: [NSUnderlyingErrorKey: CKError(.networkFailure)])
+        let other = NSError(domain: "Test", code: 1, userInfo: [NSLocalizedDescriptionKey: "Something else."])
+        for (error, text) in [
+            (full as NSError, Message.syncStorageFull.text()),
+            (wrapped, Message.syncUnreachable.text()),
+            (other, Message.syncFailed.text("Something else."))
+        ] {
+            status.record(.export, endedAt: .now, succeeded: false, error: error)
+            #expect(status.text == text)
+        }
+    }
+
+    @Test("Without a synced store or an account, sync is off")
+    func off() throws {
+        #expect(try makeStatus(isSynced: false).text == Message.syncOff.text())
+        #expect(try !makeStatus(isSynced: false).isAvailable)
+        #expect(try makeStatus(account: .unavailable).text == Message.syncOff.text())
+    }
+
+    @Test("Opening any store but the synced one is said at launch")
+    func openingProblems() {
+        #expect(DataStore.Kind.allCases.map(\.problem) == [nil, .syncNotOpened, .storeNotOpened])
     }
 }
 

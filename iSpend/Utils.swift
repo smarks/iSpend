@@ -31,9 +31,12 @@ func separateNumbersAndLetters(from input: String, locale: Locale = .current) ->
     else { return (whole, nil) }
 
     let letters = words[..<money.range.lowerBound] + words[(money.range.upperBound + 1)...]
-    // A sign that is left, or a code such as EUR, may belong to the number.
+    // Another currency may belong to the number, and cents, as in "45.00, tip
+    // 9.00", are a second amount.
     guard !letters.contains(where: { word in
         word.contains(where: \.isCurrencySymbol) || Locale.commonISOCurrencyCodes.contains(word)
+            || ["eur", "euro", "euros"].contains(word.lowercased())
+            || word.contains(/[0-9][.,][0-9]{2}(?![0-9])/)
     }) else { return (whole, nil) }
     return (letters.joined(separator: " "), money.amount)
 }
@@ -70,10 +73,11 @@ private struct AmountInWords {
         let after = range.upperBound < words.count - 1 ? words[range.upperBound + 1] : ""
         func startsWithThreeDigits(_ word: String) -> Bool { word.prefix(while: \.isNumber).count == 3 }
 
-        // "Refund - $5", "$5 - 10", "12.50 %" and "2 x 3.50".
-        let isPartOfMore = before.lowercased() == "x" || after.lowercased() == "x"
+        // "Refund - $5", "$5 - 10", "12.50 %", "2 @ 3.50" and "2x 3.50", but not
+        // "iPhone X $999".
+        let isPartOfMore = [before, after].contains { $0.wholeMatch(of: /[0-9]*x[0-9]*/) != nil }
             || [before.last, after.first].compactMap { $0 }.contains { character in
-                character.isMathSymbol || "-\u{2010}\u{2011}–—%#/*".contains(character)
+                character.isMathSymbol || "-\u{2010}\u{2011}–—%#/*@".contains(character)
             }
         // "1 250,99", "15 $ 999" and "12 50 $".
         let mayStartEarlier = before.last?.isNumber == true && (
@@ -81,8 +85,8 @@ private struct AmountInWords {
                 || (signBefore == nil && startsWithThreeDigits(number)))
         // "$1 250" and "12 $ 2".
         let mayGoOn = after.first?.isNumber == true && (hasSpacedSignAfter || startsWithThreeDigits(after))
-        // "12 $ CA" is in another country's dollars.
-        let isElsewhere = (signAfter != nil || hasSpacedSignAfter)
+        // "12 $ CA" is in another country's dollars, but not "5$ de café".
+        let isElsewhere = (signAfter != nil || hasSpacedSignAfter) && after == after.uppercased()
             && Locale.Region.isoRegions.contains(Locale.Region(after))
 
         self.amount = amount

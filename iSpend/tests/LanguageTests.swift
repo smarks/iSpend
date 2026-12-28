@@ -115,6 +115,9 @@ struct AmountInNameTests {
         ("Tele 1.250,99", "es_ES", "Tele", 1250.99),
         ("Café 4.50", "es_MX", "Café", 4.5),
         ("5$ café", "es_ES", "café", 5),
+        ("5$ de café", "fr_FR", "de café", 5),
+        ("iPhone X $999", "en_US", "iPhone X", 999),
+        ("Lunch: $12.50", "en_US", "Lunch:", 12.5),
         ("12.50 USD lunch", "en_US", "lunch", 12.5),
         ("12.50 USDA steak", "en_US", "USDA steak", 12.5),
         ("7up 2.00", "en_US", "7up", 2),
@@ -135,7 +138,8 @@ struct AmountInNameTests {
         ("TV 1'250", "de_CH"), ("TV 1 250", "en_US"), ("Trip 12.5.26", "en_US"),
         ("iPhone 15 999 $US", "fr_FR"), ("TV $1 250", "en_US"), ("Télé 1 250,99", "fr_FR"),
         ("12,50 € déjeuner", "fr_FR"), ("12 $ CA lunch", "fr_CA"), ("12 $ 2 cafés", "fr_FR"),
-        ("Menu 5 $ 10 $", "fr_FR"), ("Lunch 12 50 $", "fr_FR"), ("Noël 25.12", "fr_FR"), ("Dîner 19.30", "fr_FR")
+        ("Menu 5 $ 10 $", "fr_FR"), ("Lunch 12 50 $", "fr_FR"), ("Noël 25.12", "fr_FR"), ("Dîner 19.30", "fr_FR"),
+        ("Dîner 45,00, pourboire 9,00", "fr_FR"), ("12,50 euros déjeuner", "fr_FR"), ("2x 3,50", "fr_FR")
     ])
     func isLeft(text: String, region: String) {
         let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: region))
@@ -149,7 +153,9 @@ struct AmountInNameTests {
         "Refund -$5", "Pens $5-10", "Free $0.00", "Lunch 12.50 tip 2.00", "TV 1,250", "42",
         "12.50 € lunch", "Lunch € 12.50", "Lunch EUR 12.50", "Lunch CA$ 12.50", "Lunch $12 CAD", "Lunch US$ 12",
         "Lunch €12.50 tip 2.00", "Refund - $5", "Refund - 12.50", "Pens $5 - 10", "12.50 % tax", "Coffee 2 x 3.50",
-        "iPhone 15 $ 999", "$"
+        "iPhone 15 $ 999", "$",
+        "Dinner 45.00, tip 9.00", "12.50 lunch (2.00 tip)", "Coffee 2x $3.50", "Coffee $3.50 x2", "Coffee 2 @ 3.50",
+        "Lunch eur 12.50"
     ])
     func isPartOfTheName(text: String) {
         let result = separateNumbersAndLetters(from: text, locale: Locale(identifier: "en_US"))

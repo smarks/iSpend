@@ -44,6 +44,10 @@ struct SummaryView: View {
         let barColor: Color = rawProgress < 0.6 ? .green : rawProgress < 0.9 ? .orange : .red
         return ProgressView(value: clampedProgress)
             .tint(barColor)
+            .accessibilityLabel("Budget spent")
+            .accessibilityValue(Text(rawProgress, format: .percent.precision(.fractionLength(0))))
+            // Without a budget there is nothing to be a part of.
+            .accessibilityHidden(!hasBudget)
             .animation(.easeInOut(duration: 0.3), value: clampedProgress)
     }
 
@@ -80,9 +84,11 @@ struct SummaryView: View {
                 statColumn(label: "Spent", value: amountText(totalExpenses), color: balanceColor)
                 Spacer()
                 Button(action: editBudget) {
-                    statColumn(label: "Budget ✎", value: amountText(budget.amount), color: .blue)
+                    statColumn(label: "Budget ✎", spokenLabel: "Budget", value: amountText(budget.amount), color: .blue)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("Opens the budget for editing")
                 Spacer()
                 statColumn(
                     label: "Remaining",
@@ -142,7 +148,9 @@ struct SummaryView: View {
         Text(amount, format: .localCurrency)
     }
 
-    private func statColumn(label: LocalizedStringKey, value: Text, color: Color) -> some View {
+    private func statColumn(
+        label: LocalizedStringKey, spokenLabel: LocalizedStringKey? = nil, value: Text, color: Color
+    ) -> some View {
         VStack(alignment: .center, spacing: 2) {
             value
                 .wholeAmount()
@@ -153,8 +161,10 @@ struct SummaryView: View {
                 .oneLine()
                 .font(.caption)
                 .foregroundStyle(.primary)
+                .accessibilityLabel(Text(spokenLabel ?? label))
         }
-        .frame(maxWidth: .infinity)
+        // All three alike, or they would not get the same width.
+        .frame(maxWidth: .infinity, minHeight: smallestTapSide)
     }
 }
 
@@ -165,7 +175,17 @@ extension DynamicTypeSize {
     }
 }
 
+/// The least width and height that Apple asks for in something to tap.
+private let smallestTapSide: CGFloat = 44
+
 extension View {
+    /// For the label of a plain button, which otherwise takes a tap only on what
+    /// is drawn: large enough, with the space around it.
+    func tappable(alignment: Alignment = .center) -> some View {
+        frame(minWidth: smallestTapSide, minHeight: smallestTapSide, alignment: alignment)
+            .contentShape(Rectangle())
+    }
+
     /// Shrinks text that is a little too wide instead of breaking it.
     func oneLine(smallestScale: CGFloat = 0.7) -> some View {
         lineLimit(1).minimumScaleFactor(smallestScale)

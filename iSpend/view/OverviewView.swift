@@ -5,20 +5,33 @@
 
 import SwiftUI
 
+/// Which expenses the Overview counts.
+enum OverviewSpan: String {
+    case thisPeriod
+    case allTime
+
+    /// Where the choice is remembered.
+    static let key = "OverviewSpan"
+}
+
 struct OverviewView: View {
     let necessaryExpenses: [ExpenseModel]
     let discretionaryExpenses: [ExpenseModel]
     let necessaryExpensesInPeriod: [ExpenseModel]
     let discretionaryExpensesInPeriod: [ExpenseModel]
 
-    @State private var allTime = true
+    /// The dates each budget covers now, as text. Nil while there is no budget.
+    let necessaryPeriod: String?
+    let discretionaryPeriod: String?
+
+    @AppStorage(OverviewSpan.key, store: DataStore.defaults) private var span = OverviewSpan.thisPeriod
 
     private var activeNecessary: [ExpenseModel] {
-        allTime ? necessaryExpenses : necessaryExpensesInPeriod
+        span == .allTime ? necessaryExpenses : necessaryExpensesInPeriod
     }
 
     private var activeDiscretionary: [ExpenseModel] {
-        allTime ? discretionaryExpenses : discretionaryExpensesInPeriod
+        span == .allTime ? discretionaryExpenses : discretionaryExpensesInPeriod
     }
 
     private var necessaryTotal: Double {
@@ -60,21 +73,28 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack {
-                Button {
-                    allTime.toggle()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: allTime ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(allTime ? .blue : .secondary)
-                        Text("All time")
-                            .font(.caption)
-                    }
-                }
-                .buttonStyle(.plain)
-                Spacer()
+            Picker("Expenses to count", selection: $span) {
+                Text("This period").tag(OverviewSpan.thisPeriod)
+                Text("All time").tag(OverviewSpan.allTime)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.large)
+
+            if span == .thisPeriod, let necessaryPeriod, let discretionaryPeriod {
+                Self.periodText(necessary: necessaryPeriod, discretionary: discretionaryPeriod)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    /// The dates the total covers: those of each budget, unless both have the same.
+    static func periodText(necessary: String, discretionary: String) -> Text {
+        necessary == discretionary
+            ? Text(verbatim: necessary)
+            : Text("The budgets cover different periods. Necessary: \(necessary). Discretionary: \(discretionary).")
     }
 
     private var grandFigures: some View {

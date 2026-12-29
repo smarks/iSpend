@@ -154,19 +154,6 @@ struct ExpenseModelViewEditor: View {
         }
     }
 
-    private func priorityLabel(_ level: Int) -> LocalizedStringKey {
-        switch level {
-        case 1: return "Essential"
-        case 2: return "Important"
-        case 3: return "Necessary"
-        case 4: return "Could Skip"
-        case 5: return "Discretionary"
-        case ExpenseDraft.indulgent: return "Indulgent"
-        case ExpenseDraft.dontDoIt: return "Don't Do It"
-        default: return "–"
-        }
-    }
-
     private var reflectionSection: some View {
         Section {
             Text(messageToReflectOn)
@@ -204,7 +191,7 @@ struct ExpenseModelViewEditor: View {
                 VStack(alignment: .leading, spacing: 8) {
                     dynamicTypeSize.labelAndValue {
                         Text("Priority:")
-                        Text(priorityLabel(draft.priority))
+                        Text(ExpenseDraft.label(forPriority: draft.priority))
                             .fontWeight(.semibold)
                             .foregroundColor(typeColor)
                             .contentTransition(.numericText())
@@ -228,11 +215,13 @@ struct ExpenseModelViewEditor: View {
                                                 .shadow(radius: 2)
                                         }
                                     }
+                                    .frame(maxWidth: .infinity)
+                                    .tappable()
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(Text(priorityLabel(level)))
+                            .accessibilityLabel(Text(ExpenseDraft.label(forPriority: level)))
                             .accessibilityAddTraits(draft.priority == level ? .isSelected : [])
-                            .frame(maxWidth: .infinity)
+                            .accessibilityValue("\(level) of \(ExpenseDraft.priorities.count)")
                         }
                     }
 

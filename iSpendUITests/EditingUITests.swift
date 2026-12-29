@@ -109,6 +109,77 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(app.navigationBars["Expense Editor"].waitForExistence(timeout: 5))
     }
 
+    /// The total has to match the budgets under it, which count one period.
+    func testOverviewCountsThisPeriodUnlessToldOtherwise() {
+        launch(adding: oldData(Self.rentOfMarch2024))
+        addExpense(named: "Coffee", amount: "4.50")
+
+        XCTAssertTrue(app.staticTexts["1 expense"].waitForExistence(timeout: 5), "Only the one from this month")
+        let old = expenseRow(named: "Rent")
+        XCTAssertEqual((old.value as? String)?.contains("outside the budget period"), true)
+        app.buttons["All time"].tap()
+        XCTAssertTrue(app.staticTexts["2 expenses"].waitForExistence(timeout: 5))
+        relaunch()
+        XCTAssertTrue(app.staticTexts["2 expenses"].waitForExistence(timeout: 5), "The choice is remembered")
+        app.buttons["This period"].tap()
+        XCTAssertTrue(app.staticTexts["1 expense"].waitForExistence(timeout: 5))
+    }
+
+    func testOverviewSaysWhenTheBudgetsCoverDifferentPeriods() {
+        launch()
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The budgets cover different periods.'")).firstMatch
+        XCTAssertTrue(app.buttons["This period"].waitForExistence(timeout: 5))
+        XCTAssertFalse(note.exists)
+        app.buttons["Monthly"].firstMatch.tap()
+        app.buttons["Yearly"].tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        keepPicture("different-periods")
+        app.buttons["All time"].tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5))
+    }
+
+    func testRowsAndPrioritiesSayWhatTheirColorsShow() {
+        launch()
+        openNewExpense(named: "Coffee")
+        let essential = app.buttons["Essential"]
+        XCTAssertEqual(essential.value as? String, "1 of 7")
+        essential.tap()
+        app.textFields["money-field"].tap()
+        app.textFields["money-field"].typeText("4.50")
+        app.navigationBars["Expense Editor"].buttons["Done"].tap()
+        let coffee = expenseRow(named: "Coffee")
+        XCTAssertEqual(coffee.value as? String, "Priority: Essential")
+        XCTAssertTrue(coffee.label.contains("$4.50"), coffee.label)
+        XCTAssertFalse(budgetButton(showing: "$0.00").label.contains("✎"))
+    }
+
+    func testSmallButtonsAreLargeEnoughToTap() {
+        launch()
+        let smallest: CGFloat = 43.9
+        func check(_ button: XCUIElement, _ name: String) {
+            XCTAssertTrue(button.waitForExistence(timeout: 5), name)
+            XCTAssertGreaterThanOrEqual(button.frame.height, smallest, "\(name) \(button.frame)")
+            XCTAssertGreaterThanOrEqual(button.frame.width, smallest, "\(name) \(button.frame)")
+        }
+        for name in ["Date", "Name", "Category", "Amount"] { check(app.buttons[name].firstMatch, name) }
+        check(app.collectionViews.buttons["Add"].firstMatch, "Add")
+        check(budgetButton(showing: "$"), "Budget")
+        check(app.buttons["All time"], "All time")
+        // Above the word.
+        app.buttons["Name"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.05)).tap()
+        XCTAssertTrue(app.buttons["Name"].firstMatch.isSelected)
+        keepPicture("main-buttons")
+
+        app.navigationBars["iSpend"].buttons.element(boundBy: 0).tap()
+        for name in ["Essential", "Important", "Necessary", "Could Skip", "Discretionary", "Indulgent", "Don't Do It"] {
+            check(app.buttons[name], name)
+        }
+        // The corner, outside the circle.
+        app.buttons["Could Skip"].coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        XCTAssertTrue(app.buttons["Could Skip"].isSelected)
+        keepPicture("editor-buttons")
+    }
+
     func testDeletedExpenseStaysDeleted() {
         launch()
         addExpense(named: "Coffee", amount: "4.50")

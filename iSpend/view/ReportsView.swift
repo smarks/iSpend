@@ -76,6 +76,8 @@ struct ReportsView: View {
                             )
                             .foregroundStyle(item.color)
                             .cornerRadius(3)
+                            .accessibilityLabel(ExpenseModel.label(forCategory: item.category))
+                            .accessibilityValue(Text(item.total, format: .localCurrency))
                         }
                         .chartLegend(.hidden)
                         .frame(height: 260)

@@ -128,7 +128,9 @@ struct ContentView: View {
                         necessaryExpenses: necessaryExpenses,
                         discretionaryExpenses: discretionaryExpenses,
                         necessaryExpensesInPeriod: necessaryExpensesInPeriod,
-                        discretionaryExpensesInPeriod: discretionaryExpensesInPeriod
+                        discretionaryExpensesInPeriod: discretionaryExpensesInPeriod,
+                        necessaryPeriod: necessaryBudget?.periodLabel,
+                        discretionaryPeriod: discretionaryBudget?.periodLabel
                     )
                 }
 
@@ -137,26 +139,7 @@ struct ContentView: View {
                         summary(of: necessaryExpensesInPeriod, budget: necessaryBudget)
                     }
                     Heading(sortState: $necessarySort)
-                    if necessaryExpenses.isEmpty {
-                        Text("No expenses yet")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 4)
-                    } else {
-                        ForEach(sorted(necessaryExpenses, by: necessarySort), id: \.persistentModelID) { item in
-                            Button {
-                                editorTarget = .existing(id: item.persistentModelID, draft: ExpenseDraft(item))
-                            } label: {
-                                ExpenseModelView(
-                                    expenseModel: item,
-                                    isInPeriod: necessaryPeriodIDs.contains(item.persistentModelID)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens the expense for editing")
-                        }.onDelete { offsets in delete(from: sorted(necessaryExpenses, by: necessarySort), at: offsets) }
-                    }
+                    rows(for: necessaryExpenses, inPeriod: necessaryPeriodIDs, sortedBy: necessarySort)
                 }
 
                 Section(header: sectionHeader("Discretionary Expenses", type: DISCRETIONARY)) {
@@ -164,26 +147,7 @@ struct ContentView: View {
                         summary(of: discretionaryExpensesInPeriod, budget: discretionaryBudget)
                     }
                     Heading(sortState: $discretionarySort)
-                    if discretionaryExpenses.isEmpty {
-                        Text("No expenses yet")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 4)
-                    } else {
-                        ForEach(sorted(discretionaryExpenses, by: discretionarySort), id: \.persistentModelID) { item in
-                            Button {
-                                editorTarget = .existing(id: item.persistentModelID, draft: ExpenseDraft(item))
-                            } label: {
-                                ExpenseModelView(
-                                    expenseModel: item,
-                                    isInPeriod: discretionaryPeriodIDs.contains(item.persistentModelID)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens the expense for editing")
-                        }.onDelete { offsets in delete(from: sorted(discretionaryExpenses, by: discretionarySort), at: offsets) }
-                    }
+                    rows(for: discretionaryExpenses, inPeriod: discretionaryPeriodIDs, sortedBy: discretionarySort)
                 }
             }
             .navigationTitle("iSpend")
@@ -229,6 +193,34 @@ struct ContentView: View {
         }
     }
 
+    /// The expenses of one section, or a line that says there are none.
+    @ViewBuilder
+    private func rows(
+        for expenses: [ExpenseModel], inPeriod periodIDs: Set<PersistentIdentifier>, sortedBy sort: SortState
+    ) -> some View {
+        if expenses.isEmpty {
+            Text("No expenses yet")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 4)
+        } else {
+            let sortedExpenses = sorted(expenses, by: sort)
+            ForEach(sortedExpenses, id: \.persistentModelID) { item in
+                let isInPeriod = periodIDs.contains(item.persistentModelID)
+                Button {
+                    editorTarget = .existing(id: item.persistentModelID, draft: ExpenseDraft(item))
+                } label: {
+                    ExpenseModelView(expenseModel: item, isInPeriod: isInPeriod)
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(ExpenseModelView.spokenValue(of: ExpenseDraft(item), isInPeriod: isInPeriod))
+                .accessibilityHint("Opens the expense for editing")
+            }
+            .onDelete { offsets in delete(from: sortedExpenses, at: offsets) }
+        }
+    }
+
     private func uncover() { isCovered = hasSheet }
 
     private func summary(of expenses: [ExpenseModel], budget: BudgetModel) -> some View {
@@ -250,6 +242,7 @@ struct ContentView: View {
                     Image(systemName: "plus")
                         .font(.caption)
                         .fontWeight(.bold)
+                        .tappable(alignment: .trailing)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
@@ -286,6 +279,8 @@ struct Heading: View {
             }
             ExpenseModelView.chevron.hidden()
         }
+        // The headings are tall enough to tap without the row's own space.
+        .padding(.vertical, -8)
     }
 
     @ViewBuilder
@@ -320,8 +315,10 @@ struct Heading: View {
                 }
             }
             .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tappable(alignment: .leading)
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(sortState.field == field ? .isSelected : [])
     }
 }

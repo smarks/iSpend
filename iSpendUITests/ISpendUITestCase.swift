@@ -43,6 +43,18 @@ class ISpendUITestCase: XCTestCase {
         app.launch()
     }
 
+    static let rentOfMarch2024 = """
+        [{"id":"6F9619FF-8B86-4D01-B42D-00CF4FC964FF","name":"Rent","type":"Necessary",\
+        "amount":900.5,"note":"","date":731289600}]
+        """
+
+    /// What version 1.2 left, with a budget of $1,200. Launch arguments, which
+    /// UserDefaults reads like stored values.
+    func oldData(_ expenses: String) -> [String] {
+        let bytes = Data(expenses.utf8).map { String(format: "%02x", $0) }.joined()
+        return ["-Items", "<\(bytes)>", "-necessaryBudget", "1200"]
+    }
+
     func openNewExpense(named name: String) {
         app.navigationBars["iSpend"].buttons.element(boundBy: 0).tap()
         let nameField = app.textFields["Name"]

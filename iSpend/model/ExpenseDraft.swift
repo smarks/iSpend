@@ -22,6 +22,20 @@ struct ExpenseDraft: Equatable {
     static let indulgent = 6
     static let dontDoIt = 7
 
+    /// What a priority is called.
+    static func label(forPriority level: Int) -> LocalizedStringResource {
+        switch level {
+        case 1: return "Essential"
+        case 2: return "Important"
+        case 3: return "Necessary"
+        case 4: return "Could Skip"
+        case 5: return "Discretionary"
+        case indulgent: return "Indulgent"
+        case dontDoIt: return "Don't Do It"
+        default: return "–"
+        }
+    }
+
     init(_ expense: ExpenseModel) {
         name = expense.name
         amount = MoneyEntry(amount: expense.amount, rule: .moreThanZero)

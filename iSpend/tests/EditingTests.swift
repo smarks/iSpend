@@ -342,6 +342,59 @@ struct StartingDataTests {
         #expect(try texts(CATEGORY, in: context).isEmpty)
     }
 
+    private func empty(_ type: Int, in context: ModelContext) throws {
+        let items = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+        try DataStore.delete(items, fromListOf: type, in: context)
+    }
+
+    @Test("A list that a person emptied stays empty at the next launch, with or without iCloud", arguments: [true, false])
+    func emptiedStaysEmpty(isSynced: Bool) throws {
+        let context = try makeContext()
+        try addStartingData(to: context)
+        try empty(CATEGORY, in: context)
+        let startingData = StartingData(context: context, isSynced: isSynced, patience: never, problems: AppProblems())
+        #expect(!startingData.isWaitingForLists)
+        startingData.handle(.received)
+        #expect(try texts(CATEGORY, in: context).isEmpty)
+        #expect(try texts(MEDIATION, in: context).count == 12)
+    }
+
+    @Test("Deleting some items says nothing about the list, and emptying it twice says it once")
+    func markedOnce() throws {
+        let context = try makeContext()
+        try addStartingData(to: context)
+        let first = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == CATEGORY }))[0]
+        try DataStore.delete([first], fromListOf: CATEGORY, in: context)
+        #expect(try texts(EMPTIED_LIST, in: context).isEmpty)
+        try empty(CATEGORY, in: context)
+        context.insert(EditableListItem(text: "Pets", type: CATEGORY))
+        try empty(CATEGORY, in: context)
+        #expect(try texts(EMPTIED_LIST, in: context) == [String(CATEGORY)])
+    }
+
+    @Test("Two devices that empty a list leave one mark, and a reset removes it")
+    func markFromTwoDevices() throws {
+        let context = try makeContext()
+        for _ in 1...2 { context.insert(EditableListItem(text: String(CATEGORY), type: EMPTIED_LIST)) }
+        try DataStore.mergeDuplicates(in: context)
+        #expect(try texts(EMPTIED_LIST, in: context).count == 1)
+        try DataStore.resetCategoriesAndReflections(in: context)
+        #expect(try texts(EMPTIED_LIST, in: context).isEmpty)
+        #expect(try texts(CATEGORY, in: context).count == 6)
+    }
+
+    @Test("A store that iCloud emptied gets its lists again")
+    func signedOut() throws {
+        let context = try makeContext()
+        try addStartingData(to: context)
+        try empty(CATEGORY, in: context)
+        // Signing out takes everything, with no person deleting anything.
+        for item in try context.fetch(FetchDescriptor<EditableListItem>()) { context.delete(item) }
+        try addStartingData(to: context)
+        #expect(try texts(CATEGORY, in: context).count == 6)
+        #expect(try texts(MEDIATION, in: context).count == 12)
+    }
+
     @Test("Without iCloud duplicates go at launch")
     func duplicatesGoAtLaunch() throws {
         let context = try makeContext()

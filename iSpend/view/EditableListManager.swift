@@ -116,7 +116,7 @@ struct EditableListManager: View {
 
     private func deleteItems(at offsets: IndexSet) {
         do {
-            try DataStore.delete(offsets.map { items[$0] }, in: modelContext)
+            try DataStore.delete(offsets.map { items[$0] }, fromListOf: itemType, in: modelContext)
         } catch {
             saveProblem = Message.deleteFailed.text(error.localizedDescription)
         }

@@ -83,7 +83,9 @@ class ISpendUITestCase: XCTestCase {
 
     func expenseRow(named name: String) -> XCUIElement {
         let row = row(containing: name)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No row for \(name)")
+        // A row below the edge of the screen does not exist until it is scrolled to.
+        for _ in 1...4 where !row.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists, "No row for \(name)")
         return row
     }
 

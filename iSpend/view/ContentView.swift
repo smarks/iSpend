@@ -246,6 +246,8 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
+                // Reaches into the space around the title instead of adding to it.
+                .padding(.vertical, -10)
             }
         }
     }

@@ -178,7 +178,9 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertTrue(app.buttons["Name"].firstMatch.isSelected)
         keepPicture("main-buttons")
 
-        app.navigationBars["iSpend"].buttons.element(boundBy: 0).tap()
+        // The far corner of the +, which opens a new expense.
+        app.collectionViews.buttons["Add"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        XCTAssertTrue(app.navigationBars["Expense Editor"].waitForExistence(timeout: 5))
         for name in ["Essential", "Important", "Necessary", "Could Skip", "Discretionary", "Indulgent", "Don't Do It"] {
             check(app.buttons[name], name)
         }

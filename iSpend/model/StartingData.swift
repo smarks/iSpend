@@ -25,7 +25,7 @@ final class StartingData {
 
     private let context: ModelContext
     private let problems: AppProblems
-    /// A list was empty at launch and has not been filled yet.
+    /// A list was missing at launch and has not been added yet.
     private(set) var isWaitingForLists = false
     private var timeout: Task<Void, Never>?
     private var observer: (any NSObjectProtocol)?

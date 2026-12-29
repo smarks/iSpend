@@ -227,6 +227,14 @@ struct ContentView: View {
         SummaryView(expenses: expenses, budget: budget, problem: $windowProblem) { budgetToEdit = BudgetToEdit(type: budget.type) }
     }
 
+    /// The + reaches into the space around the title instead of adding to it. Not
+    /// on the Mac, where that space is not known to be enough.
+    #if targetEnvironment(macCatalyst)
+    private static let addButtonPadding: CGFloat = 0
+    #else
+    private static let addButtonPadding: CGFloat = -10
+    #endif
+
     /// With a + for a new expense, if the section holds expenses of one `type`.
     private func sectionHeader(_ title: LocalizedStringKey, type: Int? = nil) -> some View {
         HStack {
@@ -246,8 +254,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
-                // Reaches into the space around the title instead of adding to it.
-                .padding(.vertical, -10)
+                .padding(.vertical, Self.addButtonPadding)
             }
         }
     }

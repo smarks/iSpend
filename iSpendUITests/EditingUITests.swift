@@ -181,6 +181,10 @@ final class EditingUITests: ISpendUITestCase {
         // The far corner of the +, which opens a new expense.
         app.collectionViews.buttons["Add"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
         XCTAssertTrue(app.navigationBars["Expense Editor"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Expense Editor"].waitForNonExistence(timeout: 5))
+        app.collectionViews.buttons["Add"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95)).tap()
+        XCTAssertTrue(app.navigationBars["Expense Editor"].waitForExistence(timeout: 5))
         for name in ["Essential", "Important", "Necessary", "Could Skip", "Discretionary", "Indulgent", "Don't Do It"] {
             check(app.buttons[name], name)
         }
@@ -390,6 +394,10 @@ final class EditingUITests: ISpendUITestCase {
         }
         discardChanges()
         XCTAssertTrue(app.navigationBars["iSpend"].waitForExistence(timeout: 5))
+        // It would be in the last section, whose rows only exist on the screen.
+        let empty = app.staticTexts.matching(identifier: "No expenses yet")
+        for _ in 1...4 where empty.count < 2 { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(empty.count, 2, "Neither section has an expense")
         XCTAssertFalse(row(containing: "Boat").exists)
     }
 

@@ -20,9 +20,8 @@ struct OverviewView: View {
     let necessaryExpensesInPeriod: [ExpenseModel]
     let discretionaryExpensesInPeriod: [ExpenseModel]
 
-    /// The dates each budget covers now, as text. Nil while there is no budget.
-    let necessaryPeriod: String?
-    let discretionaryPeriod: String?
+    let necessaryBudget: BudgetModel?
+    let discretionaryBudget: BudgetModel?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(OverviewSpan.key, store: DataStore.defaults) private var span = OverviewSpan.thisPeriod
@@ -75,7 +74,7 @@ struct OverviewView: View {
             }
 
             // Segments keep their small text whatever the text size.
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize >= .xxLarge {
                 spanPicker
                     .pickerStyle(.menu)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,8 +84,8 @@ struct OverviewView: View {
                     .controlSize(.large)
             }
 
-            if span == .thisPeriod, let necessaryPeriod, let discretionaryPeriod {
-                Self.periodText(necessary: necessaryPeriod, discretionary: discretionaryPeriod)
+            if span == .thisPeriod, let necessaryBudget, let discretionaryBudget {
+                periodText(necessaryBudget, discretionaryBudget)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -103,10 +102,10 @@ struct OverviewView: View {
     }
 
     /// The dates the total covers: those of each budget, unless both have the same.
-    static func periodText(necessary: String, discretionary: String) -> Text {
-        necessary == discretionary
-            ? Text(verbatim: necessary)
-            : Text("The budgets cover different periods. Necessary: \(necessary). Discretionary: \(discretionary).")
+    private func periodText(_ necessary: BudgetModel, _ discretionary: BudgetModel) -> Text {
+        necessary.coversSameDays(as: discretionary)
+            ? Text(verbatim: necessary.periodLabel)
+            : Text("The budgets cover different periods. Necessary: \(necessary.periodLabel); discretionary: \(discretionary.periodLabel)")
     }
 
     private var grandFigures: some View {

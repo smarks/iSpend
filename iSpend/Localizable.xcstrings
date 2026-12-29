@@ -1957,18 +1957,18 @@
         }
       }
     },
-    "The budgets cover different periods. Necessary: %@. Discretionary: %@." : {
+    "The budgets cover different periods. Necessary: %@; discretionary: %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los presupuestos abarcan períodos distintos. Necesario: %@. Opcional: %@."
+            "value" : "Los presupuestos abarcan períodos distintos. Necesario: %@; opcional: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les budgets portent sur des périodes différentes. Nécessaire : %@. Facultatif : %@."
+            "value" : "Les budgets portent sur des périodes différentes. Nécessaire : %@ ; facultatif : %@"
           }
         }
       }

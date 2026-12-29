@@ -129,8 +129,8 @@ struct ContentView: View {
                         discretionaryExpenses: discretionaryExpenses,
                         necessaryExpensesInPeriod: necessaryExpensesInPeriod,
                         discretionaryExpensesInPeriod: discretionaryExpensesInPeriod,
-                        necessaryPeriod: necessaryBudget?.periodLabel,
-                        discretionaryPeriod: discretionaryBudget?.periodLabel
+                        necessaryBudget: necessaryBudget,
+                        discretionaryBudget: discretionaryBudget
                     )
                 }
 

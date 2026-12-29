@@ -926,6 +926,32 @@ struct ExpenseTableTests {
     }
 }
 
+@Suite("Budget days")
+struct BudgetDaysTests {
+    private func custom(_ days: Int, from start: Date) -> BudgetModel {
+        let budget = BudgetModel(type: NECESSARY, amount: 0)
+        budget.budgetPeriod = .custom
+        budget.customPeriodDays = days
+        budget.periodStartDate = start
+        return budget
+    }
+
+    @Test("Periods are the same when their days are, whatever the time of day")
+    func sameDays() {
+        let today = Calendar.current.startOfDay(for: Date())
+        let early = custom(10, from: today)
+        #expect(early.coversSameDays(as: custom(10, from: today.addingTimeInterval(1))))
+        #expect(!early.coversSameDays(as: custom(11, from: today)))
+        #expect(!early.coversSameDays(as: BudgetModel(type: DISCRETIONARY, amount: 0)))
+    }
+
+    @Test("Periods of one and two years do not read the same")
+    func longPeriods() {
+        let today = Calendar.current.startOfDay(for: Date())
+        #expect(custom(365, from: today).periodLabel != custom(730, from: today).periodLabel)
+    }
+}
+
 @Suite("Budget draft")
 struct BudgetDraftTests {
     @Test("Changes reach the budget only when applied")

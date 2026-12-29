@@ -87,6 +87,11 @@ class ISpendUITestCase: XCTestCase {
         return row
     }
 
+    /// A menu's button, which says its name too.
+    func button(showing choice: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", choice, choice)).firstMatch
+    }
+
     func budgetButton(showing amount: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Budget' AND label CONTAINS %@", amount)).firstMatch
     }

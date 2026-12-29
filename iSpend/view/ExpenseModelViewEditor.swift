@@ -216,7 +216,7 @@ struct ExpenseModelViewEditor: View {
                                         }
                                     }
                                     .frame(maxWidth: .infinity)
-                                    .tappable()
+                                    .tappable(isWide: false)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text(ExpenseDraft.label(forPriority: level)))

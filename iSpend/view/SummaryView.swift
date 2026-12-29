@@ -127,7 +127,7 @@ struct SummaryView: View {
     }
 
     private var periodMenu: some View {
-        Picker("", selection: period) {
+        Picker("Period", selection: period) {
             ForEach(BudgetPeriod.allCases, id: \.intValue) { period in
                 Text(period.label).tag(period.intValue)
             }
@@ -181,8 +181,10 @@ private let smallestTapSide: CGFloat = 44
 extension View {
     /// For the label of a plain button, which otherwise takes a tap only on what
     /// is drawn: large enough, with the space around it.
-    func tappable(alignment: Alignment = .center) -> some View {
-        frame(minWidth: smallestTapSide, minHeight: smallestTapSide, alignment: alignment)
+    ///
+    /// - Parameter isWide: False where several share a width that can be too small.
+    func tappable(alignment: Alignment = .center, isWide: Bool = true) -> some View {
+        frame(minWidth: isWide ? smallestTapSide : nil, minHeight: smallestTapSide, alignment: alignment)
             .contentShape(Rectangle())
     }
 

@@ -49,12 +49,13 @@ struct ReportsView: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("", selection: $selectedType) {
+                    Picker("Expenses to count", selection: $selectedType) {
                         Text("All").tag(-1)
                         Text("Necessary").tag(NECESSARY)
                         Text("Discretionary").tag(DISCRETIONARY)
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

@@ -115,10 +115,14 @@ final class EditingUITests: ISpendUITestCase {
         addExpense(named: "Coffee", amount: "4.50")
 
         XCTAssertTrue(app.staticTexts["1 expense"].waitForExistence(timeout: 5), "Only the one from this month")
+        // The total, its necessary part, and the card's "Spent". The fourth is the expense.
+        XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "$4.50").count, 3)
+        XCTAssertFalse(app.staticTexts["$905.00"].exists)
         let old = expenseRow(named: "Rent")
         XCTAssertEqual((old.value as? String)?.contains("outside the budget period"), true)
         app.buttons["All time"].tap()
         XCTAssertTrue(app.staticTexts["2 expenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["$905.00"].exists)
         relaunch()
         XCTAssertTrue(app.staticTexts["2 expenses"].waitForExistence(timeout: 5), "The choice is remembered")
         app.buttons["This period"].tap()
@@ -130,7 +134,7 @@ final class EditingUITests: ISpendUITestCase {
         let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The budgets cover different periods.'")).firstMatch
         XCTAssertTrue(app.buttons["This period"].waitForExistence(timeout: 5))
         XCTAssertFalse(note.exists)
-        app.buttons["Monthly"].firstMatch.tap()
+        button(showing: "Monthly").tap()
         app.buttons["Yearly"].tap()
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         keepPicture("different-periods")
@@ -151,6 +155,10 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertEqual(coffee.value as? String, "Priority: Essential")
         XCTAssertTrue(coffee.label.contains("$4.50"), coffee.label)
         XCTAssertFalse(budgetButton(showing: "$0.00").label.contains("✎"))
+        setBudget("9")
+        let spent = app.progressIndicators["Budget spent"].firstMatch
+        XCTAssertTrue(spent.waitForExistence(timeout: 5))
+        XCTAssertEqual(spent.value as? String, "50%")
     }
 
     func testSmallButtonsAreLargeEnoughToTap() {
@@ -321,10 +329,10 @@ final class EditingUITests: ISpendUITestCase {
         dismissError(starting: "Nothing was deleted")
         waitUntilHittable(expenseRow(named: "Coffee"))
 
-        app.buttons["Monthly"].firstMatch.tap()
+        button(showing: "Monthly").tap()
         app.buttons["Weekly"].tap()
         dismissError(starting: "The budget period could not be changed")
-        XCTAssertTrue(app.buttons["Monthly"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(button(showing: "Monthly").waitForExistence(timeout: 5))
 
         budgetButton(showing: "$0.00").tap()
         let field = app.textFields["money-field"]
@@ -484,10 +492,10 @@ final class EditingUITests: ISpendUITestCase {
 
     func testBudgetPeriodSurvivesARelaunch() {
         launch()
-        app.buttons["Monthly"].firstMatch.tap()
+        button(showing: "Monthly").tap()
         app.buttons["Yearly"].tap()
-        XCTAssertTrue(app.buttons["Yearly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button(showing: "Yearly").waitForExistence(timeout: 5))
         relaunch()
-        XCTAssertTrue(app.buttons["Yearly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button(showing: "Yearly").waitForExistence(timeout: 5))
     }
 }

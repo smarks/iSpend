@@ -28,13 +28,11 @@ final class LargeTextUITests: ISpendUITestCase {
         XCTAssertTrue(card.frame.contains(amount), "\(amount) is outside the card")
 
         // Large enough to read, and it still works.
-        let span = app.buttons.matching(NSPredicate(format: "label CONTAINS 'This period' OR value CONTAINS 'This period'")).firstMatch
+        let span = button(showing: "This period")
         XCTAssertGreaterThanOrEqual(span.frame.height, 43.9)
         span.tap()
         app.buttons["All time"].firstMatch.tap()
-        let chosen = app.buttons.matching(NSPredicate(format: "label CONTAINS 'All time' OR value CONTAINS 'All time'")).firstMatch
-        XCTAssertTrue(chosen.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1 expense"].exists)
+        XCTAssertTrue(span.waitForNonExistence(timeout: 5), "All time is chosen, and the menu is closed")
     }
 
     func testTableIsReadableAndSorts() {

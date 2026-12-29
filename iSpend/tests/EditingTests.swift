@@ -359,6 +359,19 @@ struct StartingDataTests {
         #expect(try texts(MEDIATION, in: context).count == 12)
     }
 
+    @Test("A list emptied on another device is not filled when iCloud delivers that")
+    func emptiedElsewhere() throws {
+        let context = try makeContext()
+        let startingData = StartingData(context: context, isSynced: true, patience: never, problems: AppProblems())
+        #expect(startingData.isWaitingForLists)
+        context.insert(EditableListItem(text: String(CATEGORY), type: EMPTIED_LIST))
+        context.insert(EditableListItem(text: "Why now?", type: MEDIATION))
+        startingData.handle(.received)
+        #expect(!startingData.isWaitingForLists)
+        #expect(try texts(CATEGORY, in: context).isEmpty)
+        #expect(try texts(MEDIATION, in: context) == ["Why now?"])
+    }
+
     @Test("Deleting some items says nothing about the list, and emptying it twice says it once")
     func markedOnce() throws {
         let context = try makeContext()

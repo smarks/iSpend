@@ -11,8 +11,9 @@ import Foundation
 let UNDEFINED = 0
 let CATEGORY = 1
 let MEDIATION = 2
-/// Not in a list itself: says that the list whose type is its text was emptied by
-/// a person. Stored with the lists, so that it reaches the other devices and
+/// Not in a list itself: says that a person once emptied the list whose type is
+/// its text, so an empty one is no longer a new one. It stays when the list is
+/// filled again. Stored with the lists, so that it reaches the other devices and
 /// goes when they do, as when somebody signs out of iCloud.
 let EMPTIED_LIST = 3
 

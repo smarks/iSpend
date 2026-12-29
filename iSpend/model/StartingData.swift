@@ -42,7 +42,7 @@ final class StartingData {
         // could delete what another device has set or renamed since.
         if !isSynced { mergeDuplicates() }
         report("add the lists") {
-            isWaitingForLists = try DataStore.isAnyListEmpty(in: context)
+            isWaitingForLists = try DataStore.isAnyListMissing(in: context)
             if isSynced, isWaitingForLists {
                 timeout = Task { [weak self] in
                     // Only a cancelled wait throws, and then the lists are there.

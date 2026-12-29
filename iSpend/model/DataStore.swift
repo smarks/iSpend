@@ -131,7 +131,7 @@ enum DataStore {
     /// person deleted them all.
     static func addMissingLists(in context: ModelContext) throws {
         try allOrNothing(in: context) {
-            for type in try emptyLists(in: context) { insertDefaultItems(of: type, in: context) }
+            for type in try missingLists(in: context) { insertDefaultItems(of: type, in: context) }
         }
     }
 
@@ -179,12 +179,12 @@ enum DataStore {
         return true
     }
 
-    static func isAnyListEmpty(in context: ModelContext) throws -> Bool {
-        try !emptyLists(in: context).isEmpty
+    static func isAnyListMissing(in context: ModelContext) throws -> Bool {
+        try !missingLists(in: context).isEmpty
     }
 
     /// The lists that wait for their starting items.
-    private static func emptyLists(in context: ModelContext) throws -> [Int] {
+    private static func missingLists(in context: ModelContext) throws -> [Int] {
         let emptied = try items(of: EMPTIED_LIST, in: context).map(\.text)
         return try [CATEGORY, MEDIATION].filter { type in
             try !emptied.contains(String(type)) && items(of: type, in: context).isEmpty
@@ -195,7 +195,7 @@ enum DataStore {
         try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
     }
 
-    /// Deletes some of the items of one list. If none are left, it stays empty.
+    /// Deletes some of the items of one list. If none are left, no launch fills it again.
     static func delete(_ deleted: [EditableListItem], fromListOf type: Int, in context: ModelContext) throws {
         try allOrNothing(in: context) {
             deleted.forEach(context.delete)

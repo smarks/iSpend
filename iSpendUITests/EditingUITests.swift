@@ -142,7 +142,7 @@ final class EditingUITests: ISpendUITestCase {
         openSettings("Categories")
         XCTAssertTrue(app.textFields["Add Category"].waitForExistence(timeout: 5))
         let returned = app.textFields.matching(NSPredicate(format: "value IN %@", names))
-        XCTAssertFalse(returned.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertEqual(returned.count, 0)
     }
 
     private func listField(_ text: String) -> XCUIElement {

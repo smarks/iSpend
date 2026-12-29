@@ -24,6 +24,7 @@ struct OverviewView: View {
     let necessaryPeriod: String?
     let discretionaryPeriod: String?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(OverviewSpan.key, store: DataStore.defaults) private var span = OverviewSpan.thisPeriod
 
     private var activeNecessary: [ExpenseModel] {
@@ -73,13 +74,16 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Picker("Expenses to count", selection: $span) {
-                Text("This period").tag(OverviewSpan.thisPeriod)
-                Text("All time").tag(OverviewSpan.allTime)
+            // Segments keep their small text whatever the text size.
+            if dynamicTypeSize.isAccessibilitySize {
+                spanPicker
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                spanPicker
+                    .pickerStyle(.segmented)
+                    .controlSize(.large)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.large)
 
             if span == .thisPeriod, let necessaryPeriod, let discretionaryPeriod {
                 Self.periodText(necessary: necessaryPeriod, discretionary: discretionaryPeriod)
@@ -88,6 +92,14 @@ struct OverviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private var spanPicker: some View {
+        Picker("Expenses to count", selection: $span) {
+            Text("This period").tag(OverviewSpan.thisPeriod)
+            Text("All time").tag(OverviewSpan.allTime)
+        }
+        .labelsHidden()
     }
 
     /// The dates the total covers: those of each budget, unless both have the same.

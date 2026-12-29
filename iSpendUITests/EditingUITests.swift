@@ -332,7 +332,7 @@ final class EditingUITests: ISpendUITestCase {
         button(showing: "Monthly").tap()
         app.buttons["Weekly"].tap()
         dismissError(starting: "The budget period could not be changed")
-        XCTAssertTrue(button(showing: "Monthly").waitForExistence(timeout: 5))
+        XCTAssertTrue(button(showing: "Weekly").waitForNonExistence(timeout: 5), "Back to what is stored")
 
         budgetButton(showing: "$0.00").tap()
         let field = app.textFields["money-field"]

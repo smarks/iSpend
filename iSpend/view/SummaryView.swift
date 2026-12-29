@@ -137,11 +137,11 @@ struct SummaryView: View {
         .labelsHidden()
     }
 
+    /// Breaks where it stands alone and is still too long, as with two years in it.
     private var periodDates: some View {
         Text(budget.periodLabel)
             .font(.subheadline)
             .fontWeight(.medium)
-            .oneLine()
     }
 
     private func amountText(_ amount: Double) -> Text {

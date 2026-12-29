@@ -127,18 +127,18 @@ enum DataStore {
         MEDIATION: Reflections.builtIn.map(\.text)
     ]
 
-    /// Adds the default categories and reflections where there are none.
+    /// Adds the default categories and reflections where there are none, unless a
+    /// person deleted them all.
     static func addMissingLists(in context: ModelContext) throws {
         try allOrNothing(in: context) {
-            for type in try emptyLists(in: context) { insertDefaultItems(of: type, in: context) }
+            for type in try missingLists(in: context) { insertDefaultItems(of: type, in: context) }
         }
     }
 
     /// The stored text for a category or reflection that a person typed: that of
     /// an equal one, or of a new one. The caller saves.
     static func addToList(_ text: String, type: Int, in context: ModelContext) throws -> String {
-        let items = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
-        if let existing = items.first(where: { $0.text.caseInsensitiveCompare(text) == .orderedSame }) {
+        if let existing = try items(of: type, in: context).first(where: { $0.text.caseInsensitiveCompare(text) == .orderedSame }) {
             return existing.text
         }
         context.insert(EditableListItem(text: text, type: type))
@@ -162,7 +162,7 @@ enum DataStore {
     @discardableResult
     static func rename(_ item: EditableListItem, to text: String, in context: ModelContext) throws -> Bool {
         let type = item.type
-        let others = try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+        let others = try items(of: type, in: context)
             .filter { $0 !== item }.map(\.text)
         guard problem(withListText: text, type: type, beside: others) == nil else { return false }
         try allOrNothing(in: context) {
@@ -179,13 +179,30 @@ enum DataStore {
         return true
     }
 
-    static func isAnyListEmpty(in context: ModelContext) throws -> Bool {
-        try !emptyLists(in: context).isEmpty
+    static func isAnyListMissing(in context: ModelContext) throws -> Bool {
+        try !missingLists(in: context).isEmpty
     }
 
-    private static func emptyLists(in context: ModelContext) throws -> [Int] {
-        try [CATEGORY, MEDIATION].filter { type in
-            try context.fetchCount(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type })) == 0
+    /// The lists that wait for their starting items.
+    private static func missingLists(in context: ModelContext) throws -> [Int] {
+        let emptied = try items(of: EMPTIED_LIST, in: context).map(\.text)
+        return try [CATEGORY, MEDIATION].filter { type in
+            try !emptied.contains(String(type)) && items(of: type, in: context).isEmpty
+        }
+    }
+
+    private static func items(of type: Int, in context: ModelContext) throws -> [EditableListItem] {
+        try context.fetch(FetchDescriptor<EditableListItem>(predicate: #Predicate { $0.type == type }))
+    }
+
+    /// Deletes some of the items of one list. If none are left, no launch fills it again.
+    static func delete(_ deleted: [EditableListItem], fromListOf type: Int, in context: ModelContext) throws {
+        try allOrNothing(in: context) {
+            deleted.forEach(context.delete)
+            let marker = String(type)
+            guard try items(of: type, in: context).isEmpty,
+                  try !items(of: EMPTIED_LIST, in: context).contains(where: { $0.text == marker }) else { return }
+            context.insert(EditableListItem(text: marker, type: EMPTIED_LIST))
         }
     }
 

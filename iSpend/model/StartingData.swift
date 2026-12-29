@@ -25,7 +25,7 @@ final class StartingData {
 
     private let context: ModelContext
     private let problems: AppProblems
-    /// A list was empty at launch and has not been filled yet.
+    /// A list was missing at launch and has not been added yet.
     private(set) var isWaitingForLists = false
     private var timeout: Task<Void, Never>?
     private var observer: (any NSObjectProtocol)?
@@ -42,7 +42,7 @@ final class StartingData {
         // could delete what another device has set or renamed since.
         if !isSynced { mergeDuplicates() }
         report("add the lists") {
-            isWaitingForLists = try DataStore.isAnyListEmpty(in: context)
+            isWaitingForLists = try DataStore.isAnyListMissing(in: context)
             if isSynced, isWaitingForLists {
                 timeout = Task { [weak self] in
                     // Only a cancelled wait throws, and then the lists are there.

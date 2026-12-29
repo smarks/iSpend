@@ -127,6 +127,24 @@ final class EditingUITests: ISpendUITestCase {
         XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == 'Twice'")).count, 1)
     }
 
+    func testEmptiedCategoriesStayEmpty() {
+        launch()
+        openSettings("Categories")
+        let names = ["Food", "Transport", "Shopping", "Entertainment", "Bills", "Other"]
+        for name in names {
+            let field = listField(name)
+            XCTAssertTrue(field.waitForExistence(timeout: 5), name)
+            field.swipeLeft()
+            app.buttons["Delete"].tap()
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), name)
+        }
+        relaunch()
+        openSettings("Categories")
+        XCTAssertTrue(app.textFields["Add Category"].waitForExistence(timeout: 5))
+        let returned = app.textFields.matching(NSPredicate(format: "value IN %@", names))
+        XCTAssertEqual(returned.count, 0)
+    }
+
     private func listField(_ text: String) -> XCUIElement {
         app.textFields.matching(NSPredicate(format: "value == %@", text)).firstMatch
     }

@@ -4,6 +4,22 @@
     "" : {
       "shouldTranslate" : false
     },
+    "%@, outside the budget period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, fuera del período del presupuesto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, hors de la période du budget"
+          }
+        }
+      }
+    },
     "%lld expenses" : {
       "localizations" : {
         "en" : {
@@ -58,6 +74,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur %lld"
           }
         }
       }
@@ -254,6 +286,22 @@
         }
       }
     },
+    "Budget" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuesto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget"
+          }
+        }
+      }
+    },
     "Budget Period:" : {
       "localizations" : {
         "fr" : {
@@ -266,6 +314,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Período:"
+          }
+        }
+      }
+    },
+    "Budget spent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuesto gastado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget dépensé"
           }
         }
       }
@@ -794,6 +858,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gasto"
+          }
+        }
+      }
+    },
+    "Expenses to count" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastos que se cuentan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépenses à compter"
           }
         }
       }
@@ -1378,6 +1458,22 @@
         }
       }
     },
+    "No priority" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin prioridad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune priorité"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "fr" : {
@@ -1422,6 +1518,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Opens the budget for editing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el presupuesto para editarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le budget pour le modifier"
           }
         }
       }
@@ -1521,6 +1633,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prioridad:"
+          }
+        }
+      }
+    },
+    "Priority: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridad: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorité : %@"
           }
         }
       }
@@ -1825,6 +1953,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gracias a Paul"
+          }
+        }
+      }
+    },
+    "The budgets cover different periods. Necessary: %@; discretionary: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los presupuestos abarcan períodos distintos. Necesario: %@; opcional: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les budgets portent sur des périodes différentes. Nécessaire : %@ ; facultatif : %@"
+          }
+        }
+      }
+    },
+    "This period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este período"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette période"
           }
         }
       }

@@ -26,6 +26,13 @@ final class LargeTextUITests: ISpendUITestCase {
         XCTAssertLessThan(amount.height, none.height * 1.4)
         XCTAssertLessThan(card.staticTexts["Discretionary"].frame.height, none.height * 1.4)
         XCTAssertTrue(card.frame.contains(amount), "\(amount) is outside the card")
+
+        // Large enough to read, and it still works.
+        let span = button(showing: "This period")
+        XCTAssertGreaterThanOrEqual(span.frame.height, 43.9)
+        span.tap()
+        app.buttons["All time"].firstMatch.tap()
+        XCTAssertTrue(span.waitForNonExistence(timeout: 5), "All time is chosen, and the menu is closed")
     }
 
     func testTableIsReadableAndSorts() {

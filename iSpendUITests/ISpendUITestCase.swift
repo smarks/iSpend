@@ -43,6 +43,18 @@ class ISpendUITestCase: XCTestCase {
         app.launch()
     }
 
+    static let rentOfMarch2024 = """
+        [{"id":"6F9619FF-8B86-4D01-B42D-00CF4FC964FF","name":"Rent","type":"Necessary",\
+        "amount":900.5,"note":"","date":731289600}]
+        """
+
+    /// What version 1.2 left, with a budget of $1,200. Launch arguments, which
+    /// UserDefaults reads like stored values.
+    func oldData(_ expenses: String) -> [String] {
+        let bytes = Data(expenses.utf8).map { String(format: "%02x", $0) }.joined()
+        return ["-Items", "<\(bytes)>", "-necessaryBudget", "1200"]
+    }
+
     func openNewExpense(named name: String) {
         app.navigationBars["iSpend"].buttons.element(boundBy: 0).tap()
         let nameField = app.textFields["Name"]
@@ -71,8 +83,15 @@ class ISpendUITestCase: XCTestCase {
 
     func expenseRow(named name: String) -> XCUIElement {
         let row = row(containing: name)
+        // A row below the edge of the screen does not exist until it is scrolled to.
+        for _ in 1...4 where !row.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No row for \(name)")
         return row
+    }
+
+    /// A menu's button, which says its name too.
+    func button(showing choice: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", choice, choice)).firstMatch
     }
 
     func budgetButton(showing amount: String) -> XCUIElement {

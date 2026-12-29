@@ -95,6 +95,14 @@ final class BudgetModel {
         }
     }
 
+    /// Whether both count the same days now. Custom periods can start at
+    /// different times of one day, which nobody sees.
+    func coversSameDays(as other: BudgetModel) -> Bool {
+        let calendar = Calendar.current
+        return calendar.isDate(currentPeriodStart, inSameDayAs: other.currentPeriodStart)
+            && calendar.isDate(currentPeriodEnd, inSameDayAs: other.currentPeriodEnd)
+    }
+
     /// A human-readable label for the current period, e.g. "Mar 2026" or "Mar 24 – Mar 30".
     var periodLabel: String {
         let formatter = DateFormatter()
@@ -107,7 +115,9 @@ final class BudgetModel {
             formatter.setLocalizedDateFormatFromTemplate("yyyy")
             return formatter.string(from: currentPeriodStart)
         case .weekly, .custom:
-            formatter.setLocalizedDateFormatFromTemplate("MMMd")
+            // A year or more would otherwise seem to end where it starts.
+            let isLong = budgetPeriod == .custom && customPeriodDays >= 365
+            formatter.setLocalizedDateFormatFromTemplate(isLong ? "yMMMd" : "MMMd")
             let start = formatter.string(from: currentPeriodStart)
             let inclusiveEnd = calendar.date(byAdding: .day, value: -1, to: currentPeriodEnd) ?? currentPeriodEnd
             let end = formatter.string(from: inclusiveEnd)

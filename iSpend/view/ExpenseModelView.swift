@@ -31,6 +31,14 @@ struct ExpenseModelView: View {
             .accessibilityHidden(true)
     }
 
+    /// What the dot and the dimming show, for VoiceOver.
+    static func spokenValue(of expense: ExpenseDraft, isInPeriod: Bool) -> Text {
+        let priority = expense.isPriorityChosen
+            ? Text("Priority: \(Text(ExpenseDraft.label(forPriority: expense.priority)))")
+            : Text("No priority")
+        return isInPeriod ? priority : Text("\(priority), outside the budget period")
+    }
+
     private var priorityColor: Color {
         switch expenseModel.discretionaryValue {
         case 1:     return .green
